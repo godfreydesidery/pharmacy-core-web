@@ -25,6 +25,12 @@ export interface ApprovalRequest {
   action: string;
   amount: number;
   /**
+   * The API's `reference` member: what the approval is for (a sale, a voucher, a document). The
+   * approval is bound to it, to this branch and to the amount, and covers nothing else
+   * (QA-APPR-1).
+   */
+  reference?: string | null;
+  /**
    * The API's `selfApproval` member: the person asking is the pharmacy's owner and nobody else
    * here could approve, so they may approve it themselves with their own password (recorded as a
    * self-approval).
@@ -77,13 +83,28 @@ export class ManagerApprovalService {
     return this.pending;
   }
 
-  /** Checks the manager's sign-in and password; throws the API's refusal. */
-  async approve(request: ApprovalRequest, login: string, password: string): Promise<Granted> {
+  /**
+   * Checks the manager's sign-in, password and, when their account has an authenticator app, its
+   * code (QA-AUTH-1); throws the API's refusal (`approver_code_required` asks for the code).
+   */
+  async approve(
+    request: ApprovalRequest,
+    login: string,
+    password: string,
+    code?: string,
+  ): Promise<Granted> {
     try {
       return await firstValueFrom(
         this.http.post<Granted>(
           apiUrl('/approvals'),
-          { action: request.action, amount: request.amount, login, password },
+          {
+            action: request.action,
+            amount: request.amount,
+            reference: request.reference ?? null,
+            login,
+            password,
+            ...(code ? { code } : {}),
+          },
           // The dialog shows the refusal itself (wrong password, not a manager), not a toast.
           { context: new HttpContext().set(SILENT, true) },
         ),
@@ -154,6 +175,22 @@ export class ManagerApprovalService {
               required
             />
           </div>
+          @if (codeNeeded()) {
+            <div class="field">
+              <label for="manager-approval-code">{{ 'approval.code' | t }}</label>
+              <input
+                id="manager-approval-code"
+                name="code"
+                class="input"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="12"
+                data-testid="approval-code"
+                [(ngModel)]="codeValue"
+                required
+              />
+            </div>
+          }
           <p class="hint" data-testid="approval-hint">
             {{ (open.request.selfApproval ? 'approval.selfHint' : 'approval.hint') | t }}
           </p>
@@ -165,7 +202,7 @@ export class ManagerApprovalService {
             <button
               type="submit"
               class="btn primary"
-              [disabled]="busy() || !loginValue || !passwordValue"
+              [disabled]="busy() || !loginValue || !passwordValue || (codeNeeded() && !codeValue)"
             >
               {{ 'approval.approve' | t }}
             </button>
@@ -231,8 +268,11 @@ export class ManagerApprovalComponent {
   private readonly session = inject(SessionStore);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  /** The approver's account has an authenticator app: its code is asked for too (QA-AUTH-1). */
+  protected readonly codeNeeded = signal(false);
   protected loginValue = '';
   protected passwordValue = '';
+  protected codeValue = '';
 
   protected readonly actionLabel = computed(() => {
     const action = this.service.open()?.request.action ?? '';
@@ -262,6 +302,8 @@ export class ManagerApprovalComponent {
         // Alone able to approve here: the owner approves with their own sign-in and password.
         this.loginValue = open.request.selfApproval ? this.session.signInName() : '';
         this.passwordValue = '';
+        this.codeValue = '';
+        this.codeNeeded.set(false);
         this.error.set('');
       }
     });
@@ -279,6 +321,7 @@ export class ManagerApprovalComponent {
         open.request,
         this.loginValue.trim(),
         this.passwordValue,
+        this.codeNeeded() ? this.codeValue.trim() : undefined,
       );
       this.close(granted.token);
     } catch (failure) {
@@ -286,7 +329,13 @@ export class ManagerApprovalComponent {
       this.error.set(
         this.translations.t(`errors.${error.reason}`, undefined, error.message) || error.message,
       );
-      this.passwordValue = '';
+      if (error.reason === 'approver_code_required' || error.reason === 'invalid_code') {
+        // The password was right: keep it, and ask for the authenticator code.
+        this.codeNeeded.set(true);
+        this.codeValue = '';
+      } else {
+        this.passwordValue = '';
+      }
     } finally {
       this.busy.set(false);
     }
@@ -300,6 +349,8 @@ export class ManagerApprovalComponent {
     const open = this.service.open();
     this.loginValue = '';
     this.passwordValue = '';
+    this.codeValue = '';
+    this.codeNeeded.set(false);
     open?.answer(token);
   }
 }

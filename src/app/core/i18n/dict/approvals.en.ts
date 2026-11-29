@@ -7,6 +7,7 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
   'approval.password': "Manager's password",
   'approval.hint':
     'Only someone allowed to approve, other than you, can approve it. It works once.',
+  'approval.code': 'Authenticator code',
   'approval.approve': 'Approve',
   'approval.selfText':
     'You are the only person here who can approve {{action}}. Approve it yourself with your password.',
@@ -18,6 +19,7 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
   'approval.action.CONTROLLED_WRITE_OFF': 'writing off a controlled medicine',
   'approval.action.LATE_OPENING_STOCK': 'opening stock in a branch that has traded',
   'approval.action.VOUCHER': 'this voucher',
+  'approval.action.VOUCHER_VOID': 'voiding this voucher',
   'approval.action.DEEP_DISCOUNT': 'a discount above the maximum',
   'approval.action.DEEP_PROMOTION': 'a promotion deeper than the maximum discount',
   'approval.action.PERIOD_UNLOCK': 'opening a locked period of the books',

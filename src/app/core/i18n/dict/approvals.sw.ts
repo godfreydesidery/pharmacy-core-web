@@ -11,6 +11,7 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
     'Ni wewe peke yako hapa unayeweza kuidhinisha {{action}}. Idhinisha mwenyewe kwa nenosiri lako.',
   'approval.selfHint':
     'Inarekodiwa kama idhini ya mwenyewe, na inaonekana hivyo kwenye kumbukumbu za ukaguzi na ripoti za mmiliki. Mtu mwingine akiweza kuidhinisha, ni lazima aidhinishe yeye.',
+  'approval.code': 'Msimbo wa programu ya uthibitishaji',
   'approval.approve': 'Idhinisha',
   'approval.action.REFUND': 'marejesho haya ya fedha',
   'approval.action.LATE_RETURN': 'kurudisha bidhaa baada ya muda wa kurudisha',
@@ -18,6 +19,7 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
   'approval.action.CONTROLLED_WRITE_OFF': 'kufuta dawa inayodhibitiwa',
   'approval.action.LATE_OPENING_STOCK': 'bidhaa za mwanzo katika tawi lililokwisha kuuza',
   'approval.action.VOUCHER': 'vocha hii',
+  'approval.action.VOUCHER_VOID': 'kufuta vocha hii',
   'approval.action.DEEP_DISCOUNT': 'punguzo zaidi ya kiwango cha juu',
   'approval.action.DEEP_PROMOTION': 'ofa yenye punguzo zaidi ya kiwango cha juu',
   'approval.action.PERIOD_UNLOCK': 'kufungua kipindi kilichofungwa cha hesabu',
