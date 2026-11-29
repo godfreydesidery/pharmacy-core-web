@@ -24,6 +24,17 @@ import { FiscalBlockComponent } from './fiscal-block.component';
       </div>
       <b class="center block">{{ session.tenant()?.name }}</b>
       <div class="center muted small">{{ sale().branchName }}</div>
+      <!-- A VAT-registered seller's TIN and VRN are on every receipt (VAT Act 2014; QA-FIN-3). -->
+      @if (settings.settings()?.tin || settings.settings()?.vrn) {
+        <div class="center muted small" data-testid="receipt-tax-ids">
+          @if (settings.settings()?.tin; as tin) {
+            <span>{{ 'receipt.tin' | t }}: {{ tin }}</span>
+          }
+          @if (settings.settings()?.vrn; as vrn) {
+            <span>· {{ 'receipt.vrn' | t }}: {{ vrn }}</span>
+          }
+        </div>
+      }
       <div class="row between small muted">
         <span>{{ sale().number }}</span><span>{{ sale().createdAt | when }}</span>
       </div>

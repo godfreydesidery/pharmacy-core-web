@@ -22,6 +22,9 @@ const GIVE_UP_MS = 15 * 60 * 1000;
  * The pharmacy's full export (its right to take its data) as a background job (INT-7): start it,
  * wait while the server builds the ZIP in short steps, then download it from a short-lived signed
  * link. One export runs at a time per pharmacy; asking again joins the one running.
+ *
+ * The root console uses it too, at `/platform/tenants/{uid}/export` (QA-PERF-2): the same job and
+ * link, instead of a download that held the request for minutes.
  */
 @Injectable({ providedIn: 'root' })
 export class PharmacyExportService {
@@ -32,15 +35,16 @@ export class PharmacyExportService {
   /** An export is being prepared on this screen. */
   readonly busy = signal(false);
 
-  async run(): Promise<void> {
+  /** `base`: where the export starts (POST) and is followed (`GET base/{uid}`). */
+  async run(base = '/data-export'): Promise<void> {
     if (this.busy()) {
       return;
     }
     this.busy.set(true);
     try {
-      const job = await this.start();
+      const job = await this.start(base);
       this.toasts.success(this.translations.t('data.preparing'));
-      const done = await this.wait(job.uid);
+      const done = await this.wait(base, job.uid);
       if (done?.status === 'READY' && done.downloadUrl) {
         this.download(done.downloadUrl);
         this.toasts.success(this.translations.t('data.ready'));
@@ -59,9 +63,9 @@ export class PharmacyExportService {
   }
 
   /** Starts an export, or joins the one already running. */
-  private async start(): Promise<{ uid: string }> {
+  private async start(base: string): Promise<{ uid: string }> {
     try {
-      return await this.api.post<DataExportJob>('/data-export', {}, { silent: true });
+      return await this.api.post<DataExportJob>(base, {}, { silent: true });
     } catch (failure) {
       const error = ApiError.from(failure);
       const running = error.extras['uid'];
@@ -73,10 +77,10 @@ export class PharmacyExportService {
   }
 
   /** Polls until the export leaves PENDING/RUNNING; null when it takes too long here. */
-  private async wait(uid: string): Promise<DataExportJob | null> {
+  private async wait(base: string, uid: string): Promise<DataExportJob | null> {
     const until = Date.now() + GIVE_UP_MS;
     while (Date.now() < until) {
-      const job = await this.api.get<DataExportJob>(`/data-export/${uid}`, undefined, {
+      const job = await this.api.get<DataExportJob>(`${base}/${uid}`, undefined, {
         silent: true,
       });
       if (job.status !== 'PENDING' && job.status !== 'RUNNING') {
