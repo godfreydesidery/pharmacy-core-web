@@ -1,35 +1,24 @@
 import { expect, Page, test } from '@playwright/test';
+import { seed } from './seed';
+import { signIn } from './session';
 
 /**
  * Clicks every sidebar entry and every user-menu entry the way a person would, and checks each
  * click lands on its page. Route sweeps use page.goto and cannot catch a link that does nothing.
  */
 
+/** The suite's own pharmacy (e2e/seed.ts): its owner, its cashier and the root administrator. */
 const USERS = {
-  admin: { email: 'admin@afya.co.tz', password: 'Afya#2026' },
-  cashier: { email: 'cashier@afya.co.tz', password: 'Cashier#2026' },
-  root: { email: 'root@pharmacy.local', password: 'Root#2026' },
+  get admin() {
+    return seed().admin;
+  },
+  get cashier() {
+    return seed().cashier;
+  },
+  get root() {
+    return seed().root;
+  },
 };
-
-async function signIn(page: Page, user: { email: string; password: string }) {
-  await page.goto('/sign-in');
-  await page.locator('#email').fill(user.email);
-  await page.locator('#password').fill(user.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  // One tenant and one branch enter automatically; otherwise pick Afya, then its head office.
-  const entered = () =>
-    page.waitForURL(/dashboard|pos/, { timeout: 4_000 }).then(
-      () => true,
-      () => false,
-    );
-  if (await entered()) return;
-  const picker = page.locator('.option');
-  const afya = picker.filter({ hasText: /afya pharmacy/i });
-  if (await afya.isVisible().catch(() => false)) await afya.click();
-  if (await entered()) return;
-  await picker.filter({ hasText: /head office/i }).click();
-  await page.waitForURL(/dashboard|pos/);
-}
 
 /** Every link in the sidebar, opening each group first; returns the paths that failed. */
 async function clickSidebar(page: Page): Promise<string[]> {

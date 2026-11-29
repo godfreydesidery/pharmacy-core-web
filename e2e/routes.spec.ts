@@ -1,14 +1,36 @@
 import { expect, Page, test } from '@playwright/test';
+import { seed } from './seed';
 
 /**
  * Smoke sweep: signs in as each seeded role, chooses the workspace, and opens every route the
  * role may use, failing on console errors, uncaught exceptions and API 404/405/5xx responses.
- * Needs the API running with the local profile (demo tenant AFYA).
+ * Runs on the suite's own seeded pharmacy (e2e/seed.ts), never the owner's demo data.
  */
 
-const ADMIN = { email: process.env['E2E_EMAIL'] ?? 'admin@afya.co.tz', password: process.env['E2E_PASSWORD'] ?? 'Afya#2026' };
-const CASHIER = { email: 'cashier@afya.co.tz', password: 'Cashier#2026' };
-const ROOT = { email: process.env['E2E_ROOT_EMAIL'] ?? 'root@pharmacy.local', password: process.env['E2E_ROOT_PASSWORD'] ?? 'Root#2026' };
+const ADMIN = {
+  get email() {
+    return seed().admin.email;
+  },
+  get password() {
+    return seed().admin.password;
+  },
+};
+const CASHIER = {
+  get email() {
+    return seed().cashier.email;
+  },
+  get password() {
+    return seed().cashier.password;
+  },
+};
+const ROOT = {
+  get email() {
+    return seed().root.email;
+  },
+  get password() {
+    return seed().root.password;
+  },
+};
 
 const TENANT_ROUTES = [
   '/dashboard',
@@ -69,7 +91,13 @@ const TENANT_ROUTES = [
   '/admin/subscription',
 ];
 /** List pages whose first row links to a detail page. */
-const DETAIL_FROM = ['/sales', '/catalogue/products', '/purchasing/receipts', '/receivables', '/platform/tenants'];
+const DETAIL_FROM = [
+  '/sales',
+  '/catalogue/products',
+  '/purchasing/receipts',
+  '/receivables',
+  '/platform/tenants',
+];
 const PLATFORM_ROUTES = [
   '/platform',
   '/platform/tenants',
@@ -90,8 +118,11 @@ function watch(page: Page): Problems {
     // Playwright injects its helper script into every frame. The email-template preview is an
     // iframe with an empty sandbox (no scripts, by design), so Chrome logs that it blocked
     // Playwright's injection. Real users see no such message; anything else still fails.
-    const sandboxedPreview = /Blocked script execution in 'about:(blank|srcdoc)'.*sandboxed/.test(message.text());
-    if (message.type() === 'error' && !sandboxedPreview) problems.push(`console: ${message.text()}`);
+    const sandboxedPreview = /Blocked script execution in 'about:(blank|srcdoc)'.*sandboxed/.test(
+      message.text(),
+    );
+    if (message.type() === 'error' && !sandboxedPreview)
+      problems.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
   page.on('response', (response) => {
@@ -103,20 +134,25 @@ function watch(page: Page): Problems {
   return problems;
 }
 
-async function signIn(page: Page, user: { email: string; password: string }) {
+/** Sign-in only; the workspace is chosen by {@link chooseWorkspace}. */
+async function signInOnly(page: Page, user: { email: string; password: string }) {
   await page.goto('/sign-in');
   await page.locator('#email').fill(user.email);
   await page.locator('#password').fill(user.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-/** Picks Afya Pharmacy (when asked) and then its head office (when asked). */
+/** Picks the seeded pharmacy by name (when asked) and then its head office (when asked). */
 async function chooseWorkspace(page: Page) {
-  const dashboard = () => page.waitForURL(/dashboard/, { timeout: 4_000 }).then(() => true, () => false);
+  const dashboard = () =>
+    page.waitForURL(/dashboard/, { timeout: 4_000 }).then(
+      () => true,
+      () => false,
+    );
   if (await dashboard()) return; // one tenant and one branch: entered automatically
   const picker = page.locator('.option');
-  const afya = picker.filter({ hasText: /afya pharmacy/i });
-  if (await afya.isVisible().catch(() => false)) await afya.click();
+  const pharmacy = picker.filter({ hasText: seed().tenantName });
+  if (await pharmacy.isVisible().catch(() => false)) await pharmacy.click();
   if (await dashboard()) return;
   await picker.filter({ hasText: /head office/i }).click();
   await page.waitForURL(/dashboard/);
@@ -135,14 +171,14 @@ async function sweep(page: Page, routes: string[], problems: Problems) {
 
 test('admin opens every tenant route without errors', async ({ page }) => {
   const problems = watch(page);
-  await signIn(page, ADMIN);
+  await signInOnly(page, ADMIN);
   await chooseWorkspace(page);
   await sweep(page, TENANT_ROUTES, problems);
 });
 
 test('cashier reaches the POS but not administration', async ({ page }) => {
   const problems = watch(page);
-  await signIn(page, CASHIER);
+  await signInOnly(page, CASHIER);
   await chooseWorkspace(page);
   await sweep(page, ['/dashboard', '/pos', '/sales', '/inventory/stock'], problems);
   await page.goto('/admin/users');
@@ -151,7 +187,7 @@ test('cashier reaches the POS but not administration', async ({ page }) => {
 
 test('root administrator opens the platform screens', async ({ page }) => {
   const problems = watch(page);
-  await signIn(page, ROOT);
+  await signInOnly(page, ROOT);
   await page.waitForURL(/workspace|platform|dashboard/);
   await sweep(page, PLATFORM_ROUTES, problems);
 });
@@ -168,9 +204,11 @@ async function openFirstDetail(page: Page, list: string, problems: Problems) {
   expect.soft(problems.slice(before), `problems on detail of ${list} (${page.url()})`).toEqual([]);
 }
 
-test('admin opens detail pages (sale, product, receipt, customer account, statement)', async ({ page }) => {
+test('admin opens detail pages (sale, product, receipt, customer account, statement)', async ({
+  page,
+}) => {
   const problems = watch(page);
-  await signIn(page, ADMIN);
+  await signInOnly(page, ADMIN);
   await chooseWorkspace(page);
   for (const list of DETAIL_FROM.filter((l) => !l.startsWith('/platform'))) {
     await openFirstDetail(page, list, problems);
@@ -186,7 +224,7 @@ test('admin opens detail pages (sale, product, receipt, customer account, statem
 
 test('Swahili: every page renders translated text, never raw keys', async ({ page }) => {
   const problems = watch(page);
-  await signIn(page, ADMIN);
+  await signInOnly(page, ADMIN);
   await chooseWorkspace(page);
   await page.evaluate(() => localStorage.setItem('pharmacy.lang', 'sw'));
   await page.reload();
@@ -195,7 +233,10 @@ test('Swahili: every page renders translated text, never raw keys', async ({ pag
     await page.goto(route);
     await page.waitForLoadState('networkidle');
     const text = await page.locator('body').innerText();
-    const raw = text.match(/(nav|common|pos|sales|inventory|purchasing|catalogue|partners|finance|reports|admin|platform|receivables|insurance|notifications|enum)\.[a-z][A-Za-z0-9.]+/g) ?? [];
+    const raw =
+      text.match(
+        /(nav|common|pos|sales|inventory|purchasing|catalogue|partners|finance|reports|admin|platform|receivables|insurance|notifications|enum)\.[a-z][A-Za-z0-9.]+/g,
+      ) ?? [];
     expect.soft(raw, `raw i18n keys on ${route}`).toEqual([]);
   }
   expect.soft(problems, 'problems in Swahili').toEqual([]);
@@ -203,7 +244,7 @@ test('Swahili: every page renders translated text, never raw keys', async ({ pag
 
 test('root administrator opens a tenant detail page', async ({ page }) => {
   const problems = watch(page);
-  await signIn(page, ROOT);
+  await signInOnly(page, ROOT);
   await page.waitForURL(/workspace|platform|dashboard/);
   await openFirstDetail(page, '/platform/tenants', problems);
   expect.soft(problems).toEqual([]);
