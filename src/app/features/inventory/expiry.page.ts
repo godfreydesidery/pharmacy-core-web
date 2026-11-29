@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ExpiringBatch } from '../../core/api/models';
 import { pagedList } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
@@ -42,7 +42,9 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                   <th>{{ 'inventory.expiryDate' | t }}</th>
                   <th class="right">{{ 'inventory.daysLeft' | t }}</th>
                   <th class="right">{{ 'inventory.quantity' | t }}</th>
-                  <th class="right">{{ 'inventory.costValue' | t }}</th>
+                  @if (seesCost()) {
+                    <th class="right">{{ 'inventory.costValue' | t }}</th>
+                  }
                   <th>{{ 'inventory.status' | t }}</th>
                 </tr>
               </thead>
@@ -66,12 +68,14 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                       {{ b.daysLeft < 0 ? -b.daysLeft + ('ui.l.preAgo' | t) : b.daysLeft }}
                     </td>
                     <td class="right">{{ b.quantity | num }}</td>
-                    <td class="right">{{ b.costValue | money }}</td>
+                    @if (seesCost()) {
+                      <td class="right">{{ b.costValue | money }}</td>
+                    }
                     <td>
                       <app-status
-                        [value]="b.daysLeft < 0 ? 'EXPIRED' : 'PENDING'"
+                        [value]="b.daysLeft <= 0 ? 'EXPIRED' : 'PENDING'"
                         [label]="
-                          b.daysLeft < 0
+                          b.daysLeft <= 0
                             ? ('ui.l.expired' | t)
                             : b.daysLeft <= 30
                               ? ('ui.l.critical' | t)
@@ -108,6 +112,8 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
 })
 export default class ExpiryPage {
   protected readonly session = inject(SessionStore);
+  /** Stock value at cost, for those who may see it (QA-AUTH-5). */
+  protected readonly seesCost = computed(() => this.session.can('inventory.cost'));
   protected readonly withinDays = signal(90);
   protected readonly list = pagedList<ExpiringBatch>(() =>
     this.session.branch()

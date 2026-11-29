@@ -77,24 +77,30 @@ const METHOD_COLORS: Record<string, string> = {
             tone="blue"
             [change]="d.sales.changePercent"
           />
-          <app-stat
-            [label]="'dashboard.purchases' | t"
-            [caption]="'dashboard.vsPrevious' | t"
-            [value]="compact(d.purchases.value)"
-            [hint]="money(d.purchases.value)"
-            icon="bag"
-            tone="green"
-            [change]="d.purchases.changePercent"
-          />
-          <app-stat
-            [label]="'dashboard.grossProfit' | t"
-            [caption]="'dashboard.vsPrevious' | t"
-            [value]="compact(d.grossProfit.value)"
-            [hint]="money(d.grossProfit.value)"
-            icon="trend"
-            tone="purple"
-            [change]="d.grossProfit.changePercent"
-          />
+          <!-- Purchases and gross profit are cost figures: the API leaves them out for those
+               without inventory.cost (QA-AUTH-5). -->
+          @if (d.purchases) {
+            <app-stat
+              [label]="'dashboard.purchases' | t"
+              [caption]="'dashboard.vsPrevious' | t"
+              [value]="compact(d.purchases.value)"
+              [hint]="money(d.purchases.value)"
+              icon="bag"
+              tone="green"
+              [change]="d.purchases.changePercent"
+            />
+          }
+          @if (d.grossProfit) {
+            <app-stat
+              [label]="'dashboard.grossProfit' | t"
+              [caption]="'dashboard.vsPrevious' | t"
+              [value]="compact(d.grossProfit.value)"
+              [hint]="money(d.grossProfit.value)"
+              icon="trend"
+              tone="purple"
+              [change]="d.grossProfit.changePercent"
+            />
+          }
           <app-stat
             [label]="'dashboard.transactions' | t"
             [caption]="'dashboard.vsPrevious' | t"
@@ -248,12 +254,10 @@ const METHOD_COLORS: Record<string, string> = {
                   <span class="faint mono">{{ b.batchNumber }}</span>
                   <span class="muted" style="width:86px">{{ b.expiryDate | day }}</span>
                   <b
-                    [class]="
-                      b.daysLeft < 0 ? 'text-red' : b.daysLeft <= 30 ? 'text-red' : 'text-amber'
-                    "
+                    [class]="b.daysLeft <= 30 ? 'text-red' : 'text-amber'"
                     style="width:58px;text-align:right"
                     >{{
-                      b.daysLeft < 0
+                      b.daysLeft <= 0
                         ? ('dashboard.expired' | t)
                         : ('dashboard.daysShort' | t: { days: b.daysLeft })
                     }}</b
@@ -309,11 +313,18 @@ const METHOD_COLORS: Record<string, string> = {
           </div>
         </div>
       } @else {
+        <!-- The same shapes as the loaded page, so it does not jump when the figures arrive
+             (QA-PERF-1). -->
         <div class="grid kpis mb">
           @for (n of [1, 2, 3, 4, 5]; track n) {
-            <div class="card card-pad"><div class="skeleton" style="height:56px"></div></div>
+            <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
           }
         </div>
+        @if (!data.error()) {
+          <div class="card card-pad mb" style="min-height: 340px">
+            <div class="skeleton" style="height: 300px"></div>
+          </div>
+        }
         <app-empty
           [for]="data"
           icon="chart"

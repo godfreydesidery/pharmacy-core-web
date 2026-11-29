@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Api } from '../../core/api/api.service';
 import {
@@ -71,14 +71,16 @@ import { Translations } from '../../core/i18n/translations.store';
               tone="green"
               [caption]="'ui.stock.onHandHint' | t: { count: s.products }"
             />
-            <app-stat
-              [label]="'inventory.stockValueCost' | t"
-              [value]="s.costValue | compactMoney"
-              [hint]="s.costValue | money"
-              icon="wallet"
-              tone="blue"
-              [caption]="('ui.l.retailSp' | t) + (s.retailValue | money)"
-            />
+            @if (seesCost()) {
+              <app-stat
+                [label]="'inventory.stockValueCost' | t"
+                [value]="s.costValue | compactMoney"
+                [hint]="s.costValue | money"
+                icon="wallet"
+                tone="blue"
+                [caption]="('ui.l.retailSp' | t) + (s.retailValue | money)"
+              />
+            }
             <app-stat
               [label]="'inventory.lowStock' | t"
               [value]="s.lowStock"
@@ -164,7 +166,9 @@ import { Translations } from '../../core/i18n/translations.store';
                   <th>{{ 'inventory.nearestExpiry' | t }}</th>
                   <th class="right">{{ 'inventory.batches' | t }}</th>
                   <th class="right">{{ 'inventory.price' | t }}</th>
-                  <th class="right">{{ 'inventory.costValue' | t }}</th>
+                  @if (seesCost()) {
+                    <th class="right">{{ 'inventory.costValue' | t }}</th>
+                  }
                   <th>{{ 'inventory.status' | t }}</th>
                 </tr>
               </thead>
@@ -213,7 +217,9 @@ import { Translations } from '../../core/i18n/translations.store';
                     </td>
                     <td class="right">{{ item.batchCount }}</td>
                     <td class="right">{{ item.sellingPrice | money }}</td>
-                    <td class="right">{{ item.costValue | money }}</td>
+                    @if (seesCost()) {
+                      <td class="right">{{ item.costValue | money }}</td>
+                    }
                     <td><app-status [value]="item.status" /></td>
                   </tr>
                 } @empty {
@@ -325,7 +331,9 @@ import { Translations } from '../../core/i18n/translations.store';
                   } @else {
                     {{ 'ui.l.noExpiry' | t }} ·
                   }
-                  cost {{ b.unitCost | money }}
+                  @if (seesCost()) {
+                    {{ 'inventory.unitCost' | t }} {{ b.unitCost | money }}
+                  }
                 </div>
               </div>
               <b>{{ b.quantity | num }}</b>
@@ -436,6 +444,8 @@ import { Translations } from '../../core/i18n/translations.store';
 })
 export default class StockPage {
   protected readonly session = inject(SessionStore);
+  /** Cost prices and stock value at cost, for those who may see them (QA-AUTH-5). */
+  protected readonly seesCost = computed(() => this.session.can('inventory.cost'));
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
