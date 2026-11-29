@@ -515,10 +515,15 @@ import { Translations } from '../../core/i18n/translations.store';
       border: 0;
       background: none;
       color: inherit;
-      padding: 0 0 0 4px;
+      padding: 0;
+      margin-left: 2px;
       cursor: pointer;
       display: inline-grid;
       place-items: center;
+      /* A target of at least 24 x 24 px (WCAG 2.2 2.5.8; QA-A11Y-2). */
+      min-width: 24px;
+      min-height: 24px;
+      border-radius: 50%;
     }
     .logo-row {
       display: flex;

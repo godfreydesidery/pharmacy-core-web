@@ -450,6 +450,31 @@ main.content:focus {
     max-width: 130px;
   }
 }
+/* The narrowest phones and WCAG's reflow width (320 px): the user chip is the avatar alone, so
+   the top bar fits without a sideways scroll (QA-A11Y-1). */
+@media (max-width: 480px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .who,
+  .user-chip app-icon {
+    display: none;
+  }
+  .user-chip {
+    padding: 2px;
+    gap: 0;
+  }
+  .branch {
+    min-width: 0;
+  }
+  .branch .select {
+    max-width: 96px;
+  }
+  .workspace {
+    padding: 4px;
+  }
+}
 @media print {
   .sidebar,
   .scrim {
