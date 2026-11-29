@@ -1936,12 +1936,26 @@ export default class PosPage {
    * problem is shown in the Payment card (and stays there), not in a passing toast.
    */
   protected async checkout(): Promise<void> {
-    if (this.busy()) {
-      return; // a second click before the first one's request has come back
+    if (this.busy() || this.confirming) {
+      // A second click (or Enter) before the first one's request has come back, or while its
+      // confirmation is still on screen: one checkout at a time (QA-POS-1).
+      return;
     }
     if (this.locked()) {
       return this.checkAgain();
     }
+    this.confirming = true;
+    try {
+      await this.checkoutOnce();
+    } finally {
+      this.confirming = false;
+    }
+  }
+
+  /** True from the first click on Complete sale until that checkout is sent or given up. */
+  private confirming = false;
+
+  private async checkoutOnce(): Promise<void> {
     const t = (key: string, params?: Parameters<Translations['t']>[1]) =>
       this.translations.t(key, params);
     const refuse = (message: string) => {
@@ -1989,6 +2003,7 @@ export default class PosPage {
         }),
         icon: 'warning',
         confirmText: t('pos.changeIsRight'),
+        key: 'pos-check-change',
       }))
     ) {
       return;
@@ -2008,6 +2023,7 @@ export default class PosPage {
       ],
       icon: 'question',
       confirmText: t('ui.l.completeSale'),
+      key: 'pos-complete-sale',
     });
     if (!sure || this.busy() || this.locked()) {
       return;

@@ -64,9 +64,9 @@ export const FISCAL_EN: Readonly<Record<string, string>> = {
   'fiscal.retry': 'Send again',
   'fiscal.sent': 'Sent to the tax authority',
   'enum.ISSUED': 'Issued',
-  'enum.RECEIPT': 'Receipt',
-  'enum.CREDIT_NOTE': 'Credit note',
-  'enum.Z_REPORT': 'Z report',
+  'fiscal.kind.RECEIPT': 'Receipt',
+  'fiscal.kind.CREDIT_NOTE': 'Credit note',
+  'fiscal.kind.Z_REPORT': 'Z report',
 
   // Z reports
   'fiscal.zReports': 'Z reports',

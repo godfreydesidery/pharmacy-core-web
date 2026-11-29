@@ -48,5 +48,4 @@ export const PLANNING_EN: Readonly<Record<string, string>> = {
   'errors.invalid_lead_time': 'Lead time is 0 to 365 days.',
   'errors.supplier_required': 'Choose a supplier for these products.',
   'errors.orders_required': 'Every quantity is zero.',
-  'errors.invalid_days': 'Choose 1 to 365 days.',
 };

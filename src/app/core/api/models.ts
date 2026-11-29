@@ -1041,8 +1041,9 @@ export interface Dashboard {
   currency: string;
   periodDays: number;
   sales: Kpi;
-  purchases: Kpi;
-  grossProfit: Kpi;
+  /** Left out for those without inventory.cost (QA-AUTH-5), as is grossProfit. */
+  purchases?: Kpi;
+  grossProfit?: Kpi;
   transactions: Kpi;
   customers: number;
   stock: {

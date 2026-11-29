@@ -50,6 +50,22 @@ describe('ConfirmService (the queue)', () => {
     expect(confirm.current()?.title).toBe('Clear the cart?');
   });
 
+  it('answers "no" at once to a question asked again while one with its key waits (QA-POS-1)', async () => {
+    let first: boolean | undefined;
+    let again: boolean | undefined;
+    void confirm.ask({ title: 'Complete sale?', key: 'sale' }).then((ok) => (first = ok));
+    void confirm.ask({ title: 'Complete sale?', key: 'sale' }).then((ok) => (again = ok));
+    await Promise.resolve();
+    expect(again).toBe(false);
+    expect(confirm.waiting()).toBe(1);
+    confirm.settle(true);
+    await Promise.resolve();
+    expect(first).toBe(true);
+    // Once answered, the same question may be asked again.
+    void confirm.ask({ title: 'Complete sale?', key: 'sale' });
+    expect(confirm.waiting()).toBe(1);
+  });
+
   it('updates and dismisses a named question wherever it waits', async () => {
     let answer: boolean | undefined;
     void confirm.ask({ title: 'On screen' });

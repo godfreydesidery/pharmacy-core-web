@@ -66,9 +66,9 @@ export const FISCAL_SW: Readonly<Record<string, string>> = {
   'fiscal.retry': 'Tuma tena',
   'fiscal.sent': 'Imetumwa kwa mamlaka ya kodi',
   'enum.ISSUED': 'Imetolewa',
-  'enum.RECEIPT': 'Risiti',
-  'enum.CREDIT_NOTE': 'Hati ya marejesho',
-  'enum.Z_REPORT': 'Ripoti Z',
+  'fiscal.kind.RECEIPT': 'Risiti',
+  'fiscal.kind.CREDIT_NOTE': 'Hati ya marejesho',
+  'fiscal.kind.Z_REPORT': 'Ripoti Z',
 
   // Z reports
   'fiscal.zReports': 'Ripoti Z',

@@ -1,4 +1,3 @@
-import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,7 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { downloadFrom } from '../../core/ui/export.component';
+import { PharmacyExportService } from '../../core/ui/pharmacy-export';
 import { Router } from '@angular/router';
 import { Api } from '../../core/api/api.service';
 import { Branch, RootApproval, RootApprovalAction, Tenant } from '../../core/api/models';
@@ -453,13 +452,13 @@ export default class TenantDetailPage {
   protected readonly holding = signal(false);
   protected readonly erasing = signal(false);
   protected readonly exporting = signal(false);
+  private readonly exports = inject(PharmacyExportService);
   protected readonly eraseCode = signal('');
   /** Asking to lift the legal hold (a second root administrator approves it). */
   protected readonly lifting = signal(false);
   /** Why the hold may be lifted or the pharmacy erased, for the request and the audit trail. */
   protected readonly requestReason = signal('');
   private readonly approvals = viewChild(RootApprovalsComponent);
-  private readonly http = inject(HttpClient);
   protected readonly editing = signal(false);
   protected readonly tenant = loaded<Tenant>(() => ({
     path: `/platform/tenants/${this.uid()}`,
@@ -563,15 +562,11 @@ export default class TenantDetailPage {
     await this.tenant.reload();
   }
 
+  /** A background export with a download link, as the pharmacy's own (QA-PERF-2). */
   protected async exportData(): Promise<void> {
     this.exporting.set(true);
     try {
-      await downloadFrom(
-        this.http,
-        `/platform/tenants/${this.uid()}/export`,
-        this.toasts,
-        this.translations.t('close.exportFailed'),
-      );
+      await this.exports.run(`/platform/tenants/${this.uid()}/export`);
     } finally {
       this.exporting.set(false);
     }

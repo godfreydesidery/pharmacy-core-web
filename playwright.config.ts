@@ -8,6 +8,8 @@ const headless = !!process.env['CI'];
 
 export default defineConfig({
   testDir: './e2e',
+  // Seeds the suite's own pharmacy (QA-TEST-1): see e2e/seed.ts.
+  globalSetup: './e2e/seed.ts',
   timeout: 60_000,
   workers: 1,
   fullyParallel: false,

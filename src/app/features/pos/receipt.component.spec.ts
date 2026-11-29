@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Api } from '../../core/api/api.service';
-import { Sale } from '../../core/api/models';
+import { Sale, Settings } from '../../core/api/models';
+import { SettingsStore } from '../../core/format/settings.store';
 import { Translations } from '../../core/i18n/translations.store';
 import { ReceiptComponent } from './receipt.component';
 
@@ -57,6 +58,18 @@ describe('ReceiptComponent (i18n-1: the printed receipt follows the language)', 
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
+
+  it('prints the pharmacy TIN and VRN when it has them (QA-FIN-3)', async () => {
+    TestBed.inject(Translations).use('en');
+    TestBed.inject(SettingsStore).set({
+      currency: 'TZS',
+      tin: '100200300',
+      vrn: '40-012345-A',
+    } as Settings);
+    const printed = await text();
+    expect(printed).toContain('TIN: 100200300');
+    expect(printed).toContain('VRN: 40-012345-A');
+  });
 
   it('prints the batch and expiry in English', async () => {
     TestBed.inject(Translations).use('en');

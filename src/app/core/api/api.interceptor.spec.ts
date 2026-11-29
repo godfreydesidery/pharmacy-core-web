@@ -110,11 +110,18 @@ describe('apiInterceptor', () => {
         detail: 'A manager must approve this.',
         action: 'VOUCHER',
         amount: 80000,
+        reference: 'Asha',
       },
       { status: 403, statusText: 'Forbidden' },
     );
+    // The approval is asked for what the API names (QA-APPR-1): its reference too.
     await vi.waitFor(() =>
-      expect(asked).toHaveBeenCalledWith({ action: 'VOUCHER', amount: 80000, selfApproval: false }),
+      expect(asked).toHaveBeenCalledWith({
+        action: 'VOUCHER',
+        amount: 80000,
+        selfApproval: false,
+        reference: 'Asha',
+      }),
     );
     const again = await vi.waitFor(() => http.expectOne('/api/v1/vouchers'));
     expect(again.request.headers.get('X-Approval')).toBe('pap_token');
@@ -139,7 +146,12 @@ describe('apiInterceptor', () => {
       { status: 403, statusText: 'Forbidden' },
     );
     await vi.waitFor(() =>
-      expect(asked).toHaveBeenCalledWith({ action: 'VOUCHER', amount: 80000, selfApproval: true }),
+      expect(asked).toHaveBeenCalledWith({
+        action: 'VOUCHER',
+        amount: 80000,
+        selfApproval: true,
+        reference: null,
+      }),
     );
     const again = await vi.waitFor(() => http.expectOne('/api/v1/vouchers'));
     expect(again.request.headers.get('X-Approval')).toBe('pap_self');

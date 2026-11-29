@@ -539,6 +539,11 @@ fieldset.consent legend {
 .toolbar .spacer {
   flex: 1;
 }
+/* A filter never makes the page wider than a phone (WCAG 1.4.10 at 320 px; QA-A11Y-1). */
+.toolbar > * {
+  max-width: 100%;
+  min-width: 0;
+}
 
 /* ---------- grids ---------- */
 /* Grid items may shrink below their content (a wide table scrolls inside its card instead of
@@ -572,6 +577,8 @@ fieldset.consent legend {
   gap: 14px;
   padding: 18px;
   align-items: center;
+  /* The same height loaded or loading, so the cards do not push the page down (QA-PERF-1). */
+  min-height: 104px;
 }
 .stat .bubble {
   width: 46px;
@@ -589,9 +596,9 @@ fieldset.consent legend {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   font-size: clamp(16px, 1.35vw, 21px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Money is never cut off ("TZS 40..."): a long amount wraps instead (QA-UI-1). */
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 700;
   letter-spacing: -0.01em;
   margin: 2px 0;
@@ -710,6 +717,13 @@ fieldset.consent legend {
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
+/* A link or button in a row is a target of at least 24 px (WCAG 2.2 2.5.8; QA-A11Y-2). */
+.table td a,
+.table td button {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
 .table tbody tr {
   transition: background 0.1s;
 }
@@ -799,6 +813,11 @@ fieldset.consent legend {
   color: var(--faint);
   padding: 36px 12px;
   font-size: 13px;
+}
+/* While a list loads it keeps room for its rows, so the pager and what follows do not jump when
+   they arrive (QA-PERF-1). */
+.empty.busy {
+  min-height: min(60vh, 640px);
 }
 .empty b {
   display: block;
@@ -1015,6 +1034,12 @@ fieldset.consent legend {
   .search {
     min-width: 0;
     width: 100%;
+  }
+}
+/* A phone: one key figure per row, so every amount is read whole (QA-UI-1). */
+@media (max-width: 480px) {
+  .grid.kpis {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media print {

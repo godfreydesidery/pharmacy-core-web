@@ -164,7 +164,11 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       const amount = Number(error.extras['amount'] ?? 0);
       // The owner alone able to approve here may approve it themselves (selfApproval).
       const selfApproval = error.extras['selfApproval'] === true;
-      return from(injector.get(ManagerApprovalService).ask({ action, amount, selfApproval })).pipe(
+      // The approval is bound to what it is for (QA-APPR-1): the reference the API named.
+      const reference = (error.extras['reference'] as string | undefined) ?? null;
+      return from(
+        injector.get(ManagerApprovalService).ask({ action, amount, selfApproval, reference }),
+      ).pipe(
         switchMap((token) => {
           if (!token) {
             return throwError(() => error);

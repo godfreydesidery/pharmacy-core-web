@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Category, Product } from '../../core/api/models';
 import { debounced, loaded, pagedList } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
@@ -71,7 +71,9 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                 <th>{{ 'catalogue.formModel' | t }}</th>
                 <th>{{ 'catalogue.manufacturer' | t }}</th>
                 <th>{{ 'catalogue.schedule' | t }}</th>
-                <th class="right">{{ 'catalogue.cost' | t }}</th>
+                @if (seesCost()) {
+                  <th class="right">{{ 'catalogue.cost' | t }}</th>
+                }
                 <th class="right">{{ 'catalogue.price' | t }}</th>
                 <th>{{ 'catalogue.status' | t }}</th>
               </tr>
@@ -123,7 +125,9 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                   </td>
                   <td>{{ p.manufacturerName ?? '—' }}</td>
                   <td><app-status [value]="p.schedule" /></td>
-                  <td class="right">{{ p.costPrice | money }}</td>
+                  @if (seesCost()) {
+                    <td class="right">{{ p.costPrice | money }}</td>
+                  }
                   <td class="right strong">{{ p.sellingPrice | money }}</td>
                   <td><app-status [value]="p.active ? 'ACTIVE' : 'INACTIVE'" /></td>
                 </tr>
@@ -149,6 +153,8 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
 })
 export default class ProductsPage {
   protected readonly session = inject(SessionStore);
+  /** Cost prices, for those who may see them (QA-AUTH-5). */
+  protected readonly seesCost = computed(() => this.session.can('inventory.cost'));
   protected readonly q = signal('');
   protected readonly categoryUid = signal('');
   protected readonly active = signal('');

@@ -1,20 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './seed';
+import { signIn } from './session';
 
-/** Form rules that depend on live data. Needs the API with the demo tenant. */
+/** Form rules that depend on live data, on the suite's own seeded pharmacy (e2e/seed.ts). */
 
 test('a product in stock has its tracking mode locked', async ({ page }) => {
-  await page.goto('/sign-in');
-  await page.locator('#email').fill('admin@afya.co.tz');
-  await page.locator('#password').fill('Afya#2026');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.waitForURL(/workspace|dashboard/);
-  if (page.url().includes('workspace')) {
-    await page.locator('.option', { hasText: /head office/i }).click();
-    await page.waitForURL(/dashboard/);
-  }
+  await signIn(page, seed().admin);
 
   await page.goto('/catalogue/products');
-  await page.locator('tr.clickable', { hasText: /paracetamol 500mg/i }).first().click();
+  await page.locator('tr.clickable', { hasText: seed().product }).first().click();
   await page.waitForURL(/catalogue\/products\/[0-9a-f-]{36}/);
   const tracking = page.locator('.tracking');
   await expect(tracking).toHaveClass(/locked/);

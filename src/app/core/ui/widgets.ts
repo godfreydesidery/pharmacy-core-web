@@ -75,7 +75,7 @@ export class StatComponent {
   imports: [IconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="empty" [attr.role]="failure() ? 'alert' : null">
+    <div class="empty" [class.busy]="busy()" [attr.role]="failure() ? 'alert' : null">
       @if (busy()) {
         <div class="stack" style="max-width:420px;margin:0 auto">
           <div class="skeleton"></div>
