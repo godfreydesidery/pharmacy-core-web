@@ -465,6 +465,25 @@ describe('POS page', () => {
     });
   });
 
+  it('a double click on Complete sale records one sale, not two (QA-POS-1)', async () => {
+    await cart();
+    api.posts.set('/sales', (body) => Promise.resolve(saleOf(body as CheckoutRequest)));
+    const confirm = TestBed.inject(ConfirmService);
+    let answer: (ok: boolean) => void = () => undefined;
+    vi.mocked(confirm.ask).mockImplementation(
+      () => new Promise<boolean>((resolve) => (answer = resolve)),
+    );
+    // Two clicks while "Complete sale?" is on screen: the second does nothing.
+    const first = page.checkout();
+    const second = page.checkout();
+    await settle();
+    expect(confirm.ask).toHaveBeenCalledTimes(1);
+    answer(true);
+    await Promise.all([first, second]);
+    await settle();
+    expect(api.count('POST', '/sales')).toBe(1);
+  });
+
   it('checkout problems stay in the Payment card instead of a toast (UX-2)', async () => {
     await page.checkout();
     expect(element('[data-testid="pos-problem"]')?.textContent).toContain('Add at least one item');

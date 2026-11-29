@@ -22,7 +22,11 @@ export interface ConfirmOptions {
   confirmText?: string;
   /** The cancel button's words; "Cancel" when left out. */
   cancelText?: string;
-  /** Names the dialog, so its opener can {@link ConfirmService.update} or dismiss it later. */
+  /**
+   * Names the dialog, so its opener can {@link ConfirmService.update} or dismiss it later. While
+   * a dialog with this key is shown or waiting, asking again with the same key answers "no" at
+   * once: a double click cannot queue a second "Complete sale?" (QA-POS-1).
+   */
   key?: string;
   /** False: only the two buttons answer it, not Escape or a click beside it. */
   dismissible?: boolean;
@@ -70,6 +74,9 @@ export class ConfirmService {
   readonly waiting = computed(() => this.queue().length);
 
   ask(options: ConfirmOptions): Promise<boolean> {
+    if (options.key && this.queue().some((open) => open.key === options.key)) {
+      return Promise.resolve(false);
+    }
     return new Promise((resolve) => {
       const entry: OpenConfirm = {
         icon: 'question',
