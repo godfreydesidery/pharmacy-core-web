@@ -78,7 +78,7 @@ const PLAN_FILTER = {
       @if (selected() === null) {
         <div class="page-head">
           <div>
-            <h1>{{ 'plans.title' | t }}</h1>
+            <h1>{{ 'pricing.plansTitle' | t }}</h1>
             <p class="sub">{{ 'plans.choose' | t }}</p>
           </div>
         </div>
@@ -122,7 +122,11 @@ const PLAN_FILTER = {
           }}
         </p>
 
-        <nav class="plan-cards" data-testid="plan-cards" [attr.aria-label]="'plans.title' | t">
+        <nav
+          class="plan-cards"
+          data-testid="plan-cards"
+          [attr.aria-label]="'pricing.plansTitle' | t"
+        >
           @for (c of shownCards(); track c.uid) {
             <a
               class="plan-card"
@@ -136,7 +140,7 @@ const PLAN_FILTER = {
               /></span>
               <b>{{ c.uid ? c.name : ('plans.normal' | t) }}</b>
               @if (!c.active) {
-                <span class="sr-only">{{ 'plans.inactive' | t }}</span>
+                <span class="sr-only">{{ 'pricing.plansInactive' | t }}</span>
               }
             </a>
           }
@@ -155,7 +159,7 @@ const PLAN_FILTER = {
           <div>
             <a class="back" routerLink="/catalogue/pricing-plans" data-testid="plans-back">
               <app-icon name="arrow-left" [size]="16" />
-              {{ 'plans.title' | t }}
+              {{ 'pricing.plansTitle' | t }}
             </a>
             <h1>{{ cardName() }}</h1>
           </div>
@@ -629,7 +633,7 @@ const PLAN_FILTER = {
                 <tr>
                   <th>{{ 'plans.medicine' | t }}</th>
                   <th class="right">{{ 'plans.old' | t }}</th>
-                  <th class="right">{{ 'plans.new' | t }}</th>
+                  <th class="right">{{ 'pricing.plansNew' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1073,7 +1077,7 @@ export default class PricingPlansPage {
         : this.translations.t('plans.rule', { rule: this.signed(c.rulePercent) })
       : this.translations.t('plans.default');
     const parts = [this.audience(c), rule, this.translations.t('plans.count', { count: c.priced })];
-    if (!c.active) parts.push(this.translations.t('plans.inactive'));
+    if (!c.active) parts.push(this.translations.t('pricing.plansInactive'));
     return parts.join(' · ');
   }
 
@@ -1155,7 +1159,7 @@ export default class PricingPlansPage {
       { noBranch: true },
     );
     this.edited.update((all) => ({ ...all, [this.key(row)]: Number(value) }));
-    this.toasts.success(this.translations.t('plans.saved'));
+    this.toasts.success(this.translations.t('pricing.priceSaved'));
     if (this.notPriced()) void this.refresh();
   }
 

@@ -5,6 +5,9 @@
 // It also checks the API's refusals against src/app/core/i18n/api-reasons.json (the reasons the
 // API sends, refreshed with `npm run i18n:reasons`): every reason has an `errors.<reason>` line in
 // English and in Swahili, and a line uses only the `{{placeholders}}` its problem carries.
+//
+// A key defined twice in one language (in one file or in two) fails the check: the dictionary
+// merged last would silently win, as 'plans.saved' did (QA-I18N-1).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +37,25 @@ const union = (base, suffix) =>
   ]);
 const en = union('en.ts', '.en.ts');
 const sw = union('sw.ts', '.sw.ts');
+
+/** Keys defined more than once across a language's files: `key (file, file)`. */
+function duplicates(base, suffix) {
+  const files = [base, ...dictFiles.filter((f) => f.endsWith(suffix)).map((f) => join('dict', f))];
+  const where = new Map();
+  for (const file of files) {
+    const text = readFileSync(join(app, 'core/i18n', file), 'utf8');
+    for (const m of text.matchAll(/^\s*'([\w.-]+)':/gm)) {
+      where.set(m[1], [...(where.get(m[1]) ?? []), file]);
+    }
+  }
+  return [...where]
+    .filter(([, at]) => at.length > 1)
+    .map(([key, at]) => `${key} (${at.join(', ')})`);
+}
+const twice = [
+  ...duplicates('en.ts', '.en.ts').map((d) => `en ${d}`),
+  ...duplicates('sw.ts', '.sw.ts').map((d) => `sw ${d}`),
+];
 // Every refusal reason the API sends has its line in both languages, and each line's placeholders
 // are members the problem carries.
 const apiReasons = JSON.parse(
@@ -89,6 +111,7 @@ const missingSw = [...en].filter((key) => !sw.has(key));
 for (const [key, file] of undefinedKeys)
   console.error(`✗ ${key} is used in ${file} but not defined in en.ts`);
 for (const key of extraSw) console.error(`✗ ${key} is in sw.ts but not in en.ts`);
+for (const line of twice) console.error(`✗ ${line} is defined more than once`);
 for (const line of missingReasons)
   console.error(`✗ ${line} is missing: the API sends this reason (api-reasons.json)`);
 for (const line of badPlaceholders)
@@ -107,6 +130,7 @@ console.log(
 process.exit(
   undefinedKeys.length ||
     extraSw.length ||
+    twice.length ||
     missingReasons.length ||
     badPlaceholders.length ||
     (strict && missingSw.length)

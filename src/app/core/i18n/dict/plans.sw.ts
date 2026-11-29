@@ -93,7 +93,6 @@ export const PLANS_SW: Readonly<Record<string, string>> = {
   'errors.invoice_not_found': 'Ankara hiyo haipo.',
   'errors.invoice_not_open': 'Ankara hii imeshalipwa au imefutwa.',
   'errors.invalid_currency': 'Sarafu si sahihi.',
-  'errors.invalid_days': 'Weka idadi ya siku kati ya 1 na 365.',
   'errors.invalid_price': 'Bei haiwezi kuwa hasi.',
   'gate.title': 'Haipo kwenye mpango wako',
   'gate.body': '{{feature}} haijajumuishwa kwenye mpango wa {{plan}}.',

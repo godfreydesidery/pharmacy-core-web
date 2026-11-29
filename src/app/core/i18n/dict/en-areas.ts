@@ -5,6 +5,7 @@
  * only when chosen, so the two lists live in separate modules.
  */
 import { APPROVALS_EN } from './approvals.en';
+import { REVIEW_EN } from './review.en';
 import { DECISIONS_EN } from './decisions.en';
 import { A11Y_EN } from './a11y.en';
 import { PLANNING_EN } from './planning.en';
@@ -97,6 +98,7 @@ export const EN_AREAS: Readonly<Record<string, string>> = {
   ...ENUM_EN,
   ...ERRORS_EN,
   ...APPROVALS_EN,
+  ...REVIEW_EN,
   ...MESSAGES_EN,
   ...UI_EN,
   ...STATE_EN,

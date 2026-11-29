@@ -10,6 +10,7 @@
     "adapter_not_available",
     "adapter_unavailable",
     "already_a_member",
+    "as_of_in_future",
     "base_currency_only",
     "batch_expired",
     "batch_expiry_mismatch",
@@ -57,6 +58,7 @@
     "invalid_action",
     "invalid_adapter",
     "invalid_amount",
+    "invalid_amount_precision",
     "invalid_currency",
     "invalid_event_types",
     "invalid_exchange_rate",
@@ -140,16 +142,24 @@
     "already_closed": [],
     "already_received": [],
     "already_verified": [],
+    "amount_required": [],
+    "approval_attempts_locked": [],
     "approval_invalid": [
       "action",
-      "amount"
+      "amount",
+      "reference"
     ],
     "approval_required": [
       "action",
       "amount",
+      "reference",
       "selfApproval"
     ],
+    "approver_code_required": [
+      "codeRequired"
+    ],
     "approver_is_requester": [],
+    "as_of_in_future": [],
     "base_currency_only": [],
     "batch_cost_differs": [
       "batchUnitCost"
@@ -196,6 +206,7 @@
     "common_password": [],
     "confirm_code_mismatch": [],
     "conflict": [],
+    "content_mismatch": [],
     "controlled_prescription_incomplete": [],
     "count_not_found": [],
     "count_posted": [],
@@ -305,6 +316,7 @@
     "invalid_adapter": [],
     "invalid_adjustment": [],
     "invalid_amount": [],
+    "invalid_amount_precision": [],
     "invalid_apportionment_method": [],
     "invalid_atc_code": [],
     "invalid_branch_uids": [],
@@ -450,6 +462,7 @@
       "receipts"
     ],
     "owner_required": [],
+    "paid_on_in_future": [],
     "passkey_exists": [],
     "passkey_not_found": [],
     "passkey_rejected": [],
@@ -467,6 +480,11 @@
     "payment_mismatch": [
       "amount",
       "method"
+    ],
+    "payment_over": [
+      "currency",
+      "paid",
+      "total"
     ],
     "payment_request_not_found": [],
     "payment_short": [
@@ -517,6 +535,7 @@
     "purchase_order_other_branch": [],
     "rate_missing": [],
     "rate_out_of_range": [],
+    "reason_required": [],
     "reauthentication_required": [],
     "receipt_supplier_mismatch": [],
     "receiver_is_sender": [],
@@ -594,6 +613,12 @@
     "smtp_host_not_allowed": [],
     "smtp_port_not_allowed": [],
     "stale_version": [],
+    "stock_expired": [
+      "available",
+      "expired",
+      "product",
+      "requested"
+    ],
     "stream_ticket_expired": [],
     "subject_has_balance": [
       "balance"
@@ -612,6 +637,7 @@
     "tenant_required": [],
     "tenant_suspended": [],
     "tenant_suspended_read_only": [],
+    "tin_required": [],
     "too_many_columns": [],
     "too_many_providers": [],
     "too_many_requests": [],
@@ -643,6 +669,7 @@
     "url_expired": [],
     "user_not_found": [],
     "username_taken": [],
+    "value_out_of_range": [],
     "vat_exceeds_amount": [],
     "vat_not_registered": [],
     "voucher_code_required": [],
@@ -650,6 +677,7 @@
     "voucher_not_active": [],
     "voucher_not_found": [],
     "voucher_short": [],
+    "vrn_required": [],
     "weak_password": [
       "maxLength"
     ],

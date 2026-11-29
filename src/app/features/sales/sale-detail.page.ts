@@ -257,7 +257,7 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
                   @for (d of s.fiscalDocuments; track d.uid) {
                     <tr>
                       <td>
-                        {{ 'enum.' + d.kind | t }}
+                        {{ 'fiscal.kind.' + d.kind | t }}
                         <div class="faint small">{{ d.sourceNumber }}</div>
                       </td>
                       <td>

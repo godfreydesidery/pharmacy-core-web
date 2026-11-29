@@ -340,7 +340,7 @@ const STORAGE: Storage[] = ['ROOM_TEMPERATURE', 'COOL_DRY', 'REFRIGERATED'];
           <div class="card-head">
             <h3>{{ 'plans.inPlans' | t }}</h3>
             <a class="btn ghost sm" routerLink="/catalogue/pricing-plans">{{
-              'plans.title' | t
+              'pricing.plansTitle' | t
             }}</a>
           </div>
           <div class="table-wrap">

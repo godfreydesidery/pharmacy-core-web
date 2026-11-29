@@ -50,5 +50,4 @@ export const PLANNING_SW: Readonly<Record<string, string>> = {
   'errors.invalid_lead_time': 'Muda wa kuleta ni siku 0 hadi 365.',
   'errors.supplier_required': 'Chagua msambazaji wa bidhaa hizi.',
   'errors.orders_required': 'Idadi zote ni sifuri.',
-  'errors.invalid_days': 'Chagua siku 1 hadi 365.',
 };
