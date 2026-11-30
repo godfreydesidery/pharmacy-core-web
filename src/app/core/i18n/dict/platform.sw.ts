@@ -126,6 +126,8 @@ export const PLATFORM_SW: Readonly<Record<string, string>> = {
     'Famasia hii imefungwa. Wasimamizi wake bado wanaweza kuona na kuhamisha data yake.',
   'errors.tenant_erased': 'Famasia hii ilifungwa na data yake imefutwa.',
   'errors.erase_refused': 'Data ya famasia haiwezi kufutwa bado.',
+  'errors.erase_failed':
+    'Ufutaji haukuweza kukamilika na hakuna kilichofutwa. Jaribu tena baadaye; maelezo yako kwenye kumbukumbu za seva.',
   'errors.confirm_code_mismatch': 'Andika msimbo wa famasia sawasawa kuthibitisha.',
   'errors.already_closed': 'Famasia tayari imefungwa.',
   'errors.not_closed': 'Famasia iliyofungwa tu ndiyo inaweza kufunguliwa tena.',

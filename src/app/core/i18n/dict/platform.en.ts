@@ -125,6 +125,8 @@ export const PLATFORM_EN: Readonly<Record<string, string>> = {
   'errors.tenant_closed': 'This pharmacy is closed. Its admins can still see and export its data.',
   'errors.tenant_erased': 'This pharmacy was closed and its data erased.',
   'errors.erase_refused': 'The pharmacy’s data cannot be erased yet.',
+  'errors.erase_failed':
+    'The erasure could not finish and nothing was erased. Try again later; the details are in the server log.',
   'errors.confirm_code_mismatch': 'Type the pharmacy’s code exactly to confirm.',
   'errors.already_closed': 'The pharmacy is already closed.',
   'errors.not_closed': 'Only a closed pharmacy can be reopened.',
