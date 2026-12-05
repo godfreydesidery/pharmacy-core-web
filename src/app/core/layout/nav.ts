@@ -108,7 +108,8 @@ export const TENANT_NAV: NavItem[] = [
     children: [
       { label: 'Sales history', path: '/sales', permission: 'sales.view' },
       { label: 'Returns', path: '/sales/returns', permission: 'sales.view' },
-      { label: 'Vouchers', path: '/sales/vouchers', permission: 'sales.view' },
+      // The list needs sales.voucher (api#114), as selling one does.
+      { label: 'Vouchers', path: '/sales/vouchers', permission: 'sales.voucher' },
       ...(TILL_SHIFTS_ENABLED
         ? [{ label: 'Shifts', path: '/sales/shifts', permission: 'reports.view' }]
         : []),

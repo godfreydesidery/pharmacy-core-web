@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { ApiError } from '../../core/api/api-error';
 import { Api } from '../../core/api/api.service';
 import { Voucher } from '../../core/api/models';
 import { pagedList } from '../../core/data/data';
@@ -6,7 +8,7 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { Translations } from '../../core/i18n/translations.store';
 import { SessionStore } from '../../core/session/session.store';
 import { SHARED } from '../../core/shared';
-import { ConfirmService } from '../../core/ui/confirm';
+import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 
 /** Sales → Vouchers: sell prepaid vouchers and gift cards, and see their balances. */
@@ -30,42 +32,44 @@ import { ToastService } from '../../core/ui/toast.service';
         }
       </div>
       <div class="card">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>{{ 'vouchers.code' | t }}</th>
-              <th>{{ 'vouchers.holder' | t }}</th>
-              <th class="right">{{ 'vouchers.value' | t }}</th>
-              <th class="right">{{ 'vouchers.balance' | t }}</th>
-              <th>{{ 'vouchers.expires' | t }}</th>
-              <th>{{ 'vouchers.status' | t }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (v of vouchers.items(); track v.uid) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
               <tr>
-                <td class="mono strong">{{ v.code }}</td>
-                <td>{{ v.holderName ?? '—' }}</td>
-                <td class="right">{{ v.initialValue | money }}</td>
-                <td class="right">{{ v.balance | money }}</td>
-                <td>{{ v.expiresOn ?? '—' }}</td>
-                <td>{{ 'vouchers.status.' + v.status | t }}</td>
-                <td class="right">
-                  @if (v.status === 'ACTIVE' && session.can('sales.refund')) {
-                    <button class="btn sm ghost" type="button" (click)="voidVoucher(v)">
-                      {{ 'vouchers.void' | t }}
-                    </button>
-                  }
-                </td>
+                <th>{{ 'vouchers.code' | t }}</th>
+                <th>{{ 'vouchers.holder' | t }}</th>
+                <th class="right">{{ 'vouchers.value' | t }}</th>
+                <th class="right">{{ 'vouchers.balance' | t }}</th>
+                <th>{{ 'vouchers.expires' | t }}</th>
+                <th>{{ 'vouchers.status' | t }}</th>
+                <th></th>
               </tr>
-            } @empty {
-              <tr>
-                <td colspan="7" class="empty">{{ 'vouchers.none' | t }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (v of vouchers.items(); track v.uid) {
+                <tr>
+                  <td class="mono strong">{{ v.code }}</td>
+                  <td>{{ v.holderName ?? '—' }}</td>
+                  <td class="right">{{ v.initialValue | money }}</td>
+                  <td class="right">{{ v.balance | money }}</td>
+                  <td>{{ v.expiresOn ?? '—' }}</td>
+                  <td>{{ 'vouchers.status.' + v.status | t }}</td>
+                  <td class="right">
+                    @if (v.status === 'ACTIVE' && session.can('sales.refund')) {
+                      <button class="btn sm ghost" type="button" (click)="startVoid(v)">
+                        {{ 'vouchers.void' | t }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">{{ 'vouchers.none' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
       <app-pager [list]="vouchers" />
     </div>
@@ -106,6 +110,66 @@ import { ToastService } from '../../core/ui/toast.service';
         </button>
       </ng-container>
     </app-modal>
+
+    <!-- The full code comes only in the answer to POST /vouchers: the list shows it masked. -->
+    <app-modal [open]="!!issued()" [title]="'vouchers.issuedTitle' | t" (closed)="issued.set(null)">
+      @if (issued(); as v) {
+        <div class="stack">
+          <div class="notice tone-amber">
+            <app-icon name="alert" /> {{ 'vouchers.codeOnce' | t }}
+          </div>
+          <div class="secret issued-code" data-testid="issued-code">{{ v.code }}</div>
+          <p class="muted">
+            {{ 'vouchers.value' | t }}:
+            <b data-testid="issued-value">{{ v.initialValue | money }}</b>
+          </p>
+        </div>
+      }
+      <ng-container footer>
+        <button class="btn" type="button" (click)="issued.set(null)">
+          {{ 'vouchers.done' | t }}
+        </button>
+        <button class="btn primary" type="button" (click)="copyIssued()">
+          <app-icon name="copy" [size]="16" /> {{ 'admin.copy' | t }}
+        </button>
+      </ng-container>
+    </app-modal>
+
+    <app-modal
+      [open]="!!voiding()"
+      [title]="'vouchers.confirmVoid' | t: { code: voiding()?.code ?? '' }"
+      (closed)="voiding.set(null)"
+    >
+      <form class="stack" [formGroup]="voidForm" (ngSubmit)="voidVoucher()">
+        <app-field [label]="'vouchers.voidReason' | t" [error]="voidError()">
+          <textarea
+            class="input"
+            formControlName="reason"
+            maxlength="500"
+            [placeholder]="'vouchers.voidReasonHint' | t"
+          ></textarea>
+        </app-field>
+        @if (voidProblem(); as p) {
+          <div class="notice tone-red" role="alert">{{ p }}</div>
+        }
+      </form>
+      <ng-container footer>
+        <button class="btn" type="button" (click)="voiding.set(null)">
+          {{ 'vouchers.cancel' | t }}
+        </button>
+        <button class="btn danger" type="button" [disabled]="busy()" (click)="voidVoucher()">
+          {{ 'vouchers.void' | t }}
+        </button>
+      </ng-container>
+    </app-modal>
+  `,
+  styles: `
+    .issued-code {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
   `,
 })
 export default class VouchersPage {
@@ -113,10 +177,18 @@ export default class VouchersPage {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
-  private readonly confirm = inject(ConfirmService);
   protected readonly paidByOptions = ['CASH', 'MOBILE_MONEY', 'CARD', 'BANK_TRANSFER'];
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
+  /** The voucher just sold, from the POST answer: the only one that carries the full code. */
+  protected readonly issued = signal<Voucher | null>(null);
+  /** The voucher being voided: the API wants a reason (QA-FIN-2). */
+  protected readonly voiding = signal<Voucher | null>(null);
+  /** A refusal of the void that names no field, shown in the dialog. */
+  protected readonly voidProblem = signal<string | null>(null);
+  protected readonly voidForm = inject(FormBuilder).nonNullable.group({
+    reason: ['', [Validators.required, Validators.maxLength(500)]],
+  });
   protected readonly vouchers = pagedList<Voucher>(() => ({ path: '/vouchers' }));
 
   protected async issue(
@@ -139,26 +211,58 @@ export default class VouchersPage {
         expiresOn: expiresOn || null,
         code: code || null,
       });
-      this.toasts.success(this.translations.t('vouchers.issued', { code: v.code }));
       this.open.set(false);
+      this.issued.set(v);
       void this.vouchers.reload();
     } finally {
       this.busy.set(false);
     }
   }
 
-  protected async voidVoucher(v: Voucher): Promise<void> {
-    if (
-      !(await this.confirm.ask({
-        title: this.translations.t('common.areYouSure'),
-        text: this.translations.t('vouchers.confirmVoid', { code: v.code }),
-        icon: 'danger',
-      }))
-    ) {
+  protected async copyIssued(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.issued()?.code ?? '');
+      this.toasts.success(this.translations.t('vouchers.codeCopied'));
+    } catch {
+      this.toasts.error(this.translations.t('toast.copyFailed'));
+    }
+  }
+
+  protected startVoid(v: Voucher): void {
+    this.voidForm.reset({ reason: '' });
+    this.voidProblem.set(null);
+    this.voiding.set(v);
+  }
+
+  protected voidError(): string | null {
+    return controlError(this.voidForm.controls.reason);
+  }
+
+  protected async voidVoucher(): Promise<void> {
+    const v = this.voiding();
+    if (!v || this.busy() || !validate(this.voidForm)) {
       return;
     }
-    await this.api.post(`/vouchers/${v.uid}/void`, {});
-    this.toasts.success(this.translations.t('till.voucherVoided', { code: v.code }));
-    void this.vouchers.reload();
+    this.busy.set(true);
+    this.voidProblem.set(null);
+    try {
+      const reason = this.voidForm.getRawValue().reason.trim();
+      await this.api.post(`/vouchers/${v.uid}/void`, { reason }, { silent: true });
+      this.voiding.set(null);
+      this.toasts.success(this.translations.t('till.voucherVoided', { code: v.code }));
+      void this.vouchers.reload();
+    } catch (failure) {
+      if (!applyApiError(this.voidForm, failure)) {
+        const error = ApiError.from(failure);
+        if (error.reason === 'reason_required') {
+          this.voidForm.controls.reason.setErrors({ api: error.message });
+          this.voidForm.controls.reason.markAsTouched();
+        } else {
+          this.voidProblem.set(error.message);
+        }
+      }
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

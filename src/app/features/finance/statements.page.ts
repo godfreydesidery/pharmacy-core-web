@@ -362,27 +362,29 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
                 <div class="card-head">
                   <h3>{{ 'vatReport.debitNotes' | t }}</h3>
                 </div>
-                <table class="table">
-                  <thead>
-                    <tr>
-                      <th></th>
-                      <th class="right">{{ 'vatReport.net' | t }}</th>
-                      <th class="right">{{ 'vatReport.vat' | t }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{{ 'vatReport.salesDebitNotes' | t }}</td>
-                      <td class="right">{{ d.salesNet | money }}</td>
-                      <td class="right">{{ d.salesTax | money }}</td>
-                    </tr>
-                    <tr>
-                      <td>{{ 'vatReport.purchaseDebitNotes' | t }}</td>
-                      <td class="right">{{ d.purchasesNet | money }}</td>
-                      <td class="right">{{ d.purchasesVat | money }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th></th>
+                        <th class="right">{{ 'vatReport.net' | t }}</th>
+                        <th class="right">{{ 'vatReport.vat' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>{{ 'vatReport.salesDebitNotes' | t }}</td>
+                        <td class="right">{{ d.salesNet | money }}</td>
+                        <td class="right">{{ d.salesTax | money }}</td>
+                      </tr>
+                      <tr>
+                        <td>{{ 'vatReport.purchaseDebitNotes' | t }}</td>
+                        <td class="right">{{ d.purchasesNet | money }}</td>
+                        <td class="right">{{ d.purchasesVat | money }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             }
           }
@@ -456,28 +458,30 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
         }
         @case ('stock') {
           <div class="card">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'statements.branch' | t }}</th>
-                  <th class="right">{{ 'statements.products' | t }}</th>
-                  <th class="right">{{ 'statements.expired' | t }}</th>
-                  <th class="right">{{ 'statements.costValue' | t }}</th>
-                  <th class="right">{{ 'statements.retailValue' | t }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of stock.value() ?? []; track s.branchUid) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
                   <tr>
-                    <td>{{ s.branchName }}</td>
-                    <td class="right">{{ s.products }}</td>
-                    <td class="right">{{ s.expired }}</td>
-                    <td class="right">{{ s.costValue | money }}</td>
-                    <td class="right">{{ s.retailValue | money }}</td>
+                    <th>{{ 'statements.branch' | t }}</th>
+                    <th class="right">{{ 'statements.products' | t }}</th>
+                    <th class="right">{{ 'statements.expired' | t }}</th>
+                    <th class="right">{{ 'statements.costValue' | t }}</th>
+                    <th class="right">{{ 'statements.retailValue' | t }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (s of stock.value() ?? []; track s.branchUid) {
+                    <tr>
+                      <td>{{ s.branchName }}</td>
+                      <td class="right">{{ s.products }}</td>
+                      <td class="right">{{ s.expired }}</td>
+                      <td class="right">{{ s.costValue | money }}</td>
+                      <td class="right">{{ s.retailValue | money }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
         }
         @case ('cashiers') {

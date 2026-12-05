@@ -111,64 +111,68 @@ interface PromotionDraft {
       @switch (tab()) {
         @case ('lists') {
           <div class="card">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'pricing.name' | t }}</th>
-                  <th>{{ 'pricing.appliesTo' | t }}</th>
-                  <th class="right">{{ 'pricing.adjustment' | t }}</th>
-                  <th class="right">{{ 'pricing.items' | t }}</th>
-                  <th>{{ 'pricing.valid' | t }}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (l of lists.items(); track l.uid) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
                   <tr>
-                    <td>
-                      <b>{{ l.name }}</b>
-                      @if (!l.active) {
-                        <span class="badge">{{ 'pricing.inactive' | t }}</span>
-                      }
-                    </td>
-                    <td>
-                      {{
-                        l.customerName ??
-                          (l.customerType ? ('enum.' + l.customerType | t) : ('pricing.nobody' | t))
-                      }}
-                    </td>
-                    <td class="right">
-                      {{
-                        l.adjustmentPercent === null
-                          ? ('pricing.blocks' | t)
-                          : l.adjustmentPercent + '%'
-                      }}
-                    </td>
-                    <td class="right">{{ l.itemCount ?? l.items?.length ?? 0 }}</td>
-                    <td class="muted">{{ l.validFrom ?? '…' }} – {{ l.validTo ?? '…' }}</td>
-                    <td class="right">
-                      @if (canEdit()) {
-                        <app-import
-                          [path]="'/price-lists/' + l.uid + '/import'"
-                          permission="catalogue.manage"
-                          title="ui.import.priceList"
-                          step2="ui.import.step2PriceList"
-                          [small]="true"
-                          (imported)="lists.reload()"
-                        />
-                        <button class="btn sm" type="button" (click)="editList(l)">
-                          {{ 'pricing.edit' | t }}
-                        </button>
-                      }
-                    </td>
+                    <th>{{ 'pricing.name' | t }}</th>
+                    <th>{{ 'pricing.appliesTo' | t }}</th>
+                    <th class="right">{{ 'pricing.adjustment' | t }}</th>
+                    <th class="right">{{ 'pricing.items' | t }}</th>
+                    <th>{{ 'pricing.valid' | t }}</th>
+                    <th></th>
                   </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="6" class="empty">{{ 'pricing.noLists' | t }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (l of lists.items(); track l.uid) {
+                    <tr>
+                      <td>
+                        <b>{{ l.name }}</b>
+                        @if (!l.active) {
+                          <span class="badge">{{ 'pricing.inactive' | t }}</span>
+                        }
+                      </td>
+                      <td>
+                        {{
+                          l.customerName ??
+                            (l.customerType
+                              ? ('enum.' + l.customerType | t)
+                              : ('pricing.nobody' | t))
+                        }}
+                      </td>
+                      <td class="right">
+                        {{
+                          l.adjustmentPercent === null
+                            ? ('pricing.blocks' | t)
+                            : l.adjustmentPercent + '%'
+                        }}
+                      </td>
+                      <td class="right">{{ l.itemCount ?? l.items?.length ?? 0 }}</td>
+                      <td class="muted">{{ l.validFrom ?? '…' }} – {{ l.validTo ?? '…' }}</td>
+                      <td class="right">
+                        @if (canEdit()) {
+                          <app-import
+                            [path]="'/price-lists/' + l.uid + '/import'"
+                            permission="catalogue.manage"
+                            title="ui.import.priceList"
+                            step2="ui.import.step2PriceList"
+                            [small]="true"
+                            (imported)="lists.reload()"
+                          />
+                          <button class="btn sm" type="button" (click)="editList(l)">
+                            {{ 'pricing.edit' | t }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty">{{ 'pricing.noLists' | t }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
           <app-pager [list]="lists" />
         }
@@ -207,83 +211,87 @@ interface PromotionDraft {
             }
           </div>
           <div class="card">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'pricing.product' | t }}</th>
-                  <th>{{ 'pricing.branch' | t }}</th>
-                  <th class="right">{{ 'pricing.price' | t }}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of branchPrices.value() ?? []; track b.productUid + b.branchUid) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
                   <tr>
-                    <td>{{ b.productName }}</td>
-                    <td>{{ branchName(b.branchUid) }}</td>
-                    <td class="right">{{ b.price | money }}</td>
-                    <td class="right">
-                      @if (canEdit()) {
-                        <button class="btn sm ghost" type="button" (click)="removeBranchPrice(b)">
-                          {{ 'pricing.remove' | t }}
-                        </button>
-                      }
-                    </td>
+                    <th>{{ 'pricing.product' | t }}</th>
+                    <th>{{ 'pricing.branch' | t }}</th>
+                    <th class="right">{{ 'pricing.price' | t }}</th>
+                    <th></th>
                   </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="4" class="empty">{{ 'pricing.noBranchPrices' | t }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (b of branchPrices.value() ?? []; track b.productUid + b.branchUid) {
+                    <tr>
+                      <td>{{ b.productName }}</td>
+                      <td>{{ branchName(b.branchUid) }}</td>
+                      <td class="right">{{ b.price | money }}</td>
+                      <td class="right">
+                        @if (canEdit()) {
+                          <button class="btn sm ghost" type="button" (click)="removeBranchPrice(b)">
+                            {{ 'pricing.remove' | t }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="empty">{{ 'pricing.noBranchPrices' | t }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
         }
         @case ('promotions') {
           <div class="card">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'pricing.name' | t }}</th>
-                  <th class="right">{{ 'pricing.percentOff' | t }}</th>
-                  <th>{{ 'pricing.on' | t }}</th>
-                  <th>{{ 'pricing.branch' | t }}</th>
-                  <th>{{ 'pricing.valid' | t }}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of promotions.items(); track p.uid) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
                   <tr>
-                    <td>
-                      <b>{{ p.name }}</b>
-                      @if (!p.active) {
-                        <span class="badge">{{ 'pricing.inactive' | t }}</span>
-                      }
-                    </td>
-                    <td class="right">{{ p.percentOff }}%</td>
-                    <td>{{ p.productName ?? p.categoryName ?? ('pricing.everything' | t) }}</td>
-                    <td>
-                      {{ p.branchUid ? branchName(p.branchUid) : ('pricing.allBranches' | t) }}
-                    </td>
-                    <td class="muted">
-                      {{ p.validFrom }} – {{ p.validTo || ('pricing.noEnd' | t) }}
-                    </td>
-                    <td class="right">
-                      @if (canEdit()) {
-                        <button class="btn sm" type="button" (click)="editPromotion(p)">
-                          {{ 'pricing.edit' | t }}
-                        </button>
-                      }
-                    </td>
+                    <th>{{ 'pricing.name' | t }}</th>
+                    <th class="right">{{ 'pricing.percentOff' | t }}</th>
+                    <th>{{ 'pricing.on' | t }}</th>
+                    <th>{{ 'pricing.branch' | t }}</th>
+                    <th>{{ 'pricing.valid' | t }}</th>
+                    <th></th>
                   </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="6" class="empty">{{ 'pricing.noPromotions' | t }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (p of promotions.items(); track p.uid) {
+                    <tr>
+                      <td>
+                        <b>{{ p.name }}</b>
+                        @if (!p.active) {
+                          <span class="badge">{{ 'pricing.inactive' | t }}</span>
+                        }
+                      </td>
+                      <td class="right">{{ p.percentOff }}%</td>
+                      <td>{{ p.productName ?? p.categoryName ?? ('pricing.everything' | t) }}</td>
+                      <td>
+                        {{ p.branchUid ? branchName(p.branchUid) : ('pricing.allBranches' | t) }}
+                      </td>
+                      <td class="muted">
+                        {{ p.validFrom }} – {{ p.validTo || ('pricing.noEnd' | t) }}
+                      </td>
+                      <td class="right">
+                        @if (canEdit()) {
+                          <button class="btn sm" type="button" (click)="editPromotion(p)">
+                            {{ 'pricing.edit' | t }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty">{{ 'pricing.noPromotions' | t }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
           <app-pager [list]="promotions" />
         }

@@ -18,6 +18,9 @@ test('320 px: no page scrolls sideways (WCAG 1.4.10)', async ({ page }) => {
     '/inventory/stock',
     '/catalogue/products',
     '/reports',
+    // QA-UI-2: the vouchers table and the account cards made a phone scroll sideways.
+    '/sales/vouchers',
+    '/account',
   ]) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
