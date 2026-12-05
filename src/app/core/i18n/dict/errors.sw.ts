@@ -172,6 +172,9 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.invalid_idempotency_key':
     'Ombi halikuweza kutumwa kwa usalama; pakia ukurasa upya kisha ujaribu tena.',
   'errors.method_not_allowed': 'Kitendo hiki hakipatikani.',
+  'errors.invalid_text': 'Maandishi yana herufi isiyoweza kuhifadhiwa. Iondoe kisha ujaribu tena.',
+  'errors.missing_part': 'Faili au sehemu ya fomu haikutumwa. Ichague kisha ujaribu tena.',
+  'errors.not_acceptable': 'Jibu halikuweza kutumwa kwa namna iliyoombwa.',
   'errors.unsupported_media_type': 'Ombi halikuweza kusomeka.',
   'errors.invalid_cursor': 'Orodha imebadilika; ipakie upya.',
   'errors.invalid_limit': 'Onyesha safu kati ya 1 na 100.',

@@ -58,7 +58,6 @@
     "invalid_action",
     "invalid_adapter",
     "invalid_amount",
-    "invalid_amount_precision",
     "invalid_currency",
     "invalid_event_types",
     "invalid_exchange_rate",
@@ -79,6 +78,7 @@
     "line_not_found",
     "member_inactive",
     "method_not_accepted",
+    "missing_part",
     "no_claims_in_period",
     "no_plan_price",
     "no_recipe",
@@ -316,7 +316,9 @@
     "invalid_adapter": [],
     "invalid_adjustment": [],
     "invalid_amount": [],
-    "invalid_amount_precision": [],
+    "invalid_amount_precision": [
+      "decimals"
+    ],
     "invalid_apportionment_method": [],
     "invalid_atc_code": [],
     "invalid_branch_uids": [],
@@ -389,6 +391,9 @@
     "invalid_range": [],
     "invalid_rate": [],
     "invalid_reason": [],
+    "invalid_reason_code": [
+      "reasonCode"
+    ],
     "invalid_received_on": [],
     "invalid_received_quantity": [],
     "invalid_recoverable_percent": [
@@ -402,6 +407,7 @@
     "invalid_signature": [],
     "invalid_size": [],
     "invalid_status": [],
+    "invalid_text": [],
     "invalid_therapy_dates": [],
     "invalid_timezone": [],
     "invalid_tin": [],
@@ -436,10 +442,12 @@
     "method_not_allowed": [],
     "method_not_found": [],
     "missing_input": [],
+    "missing_part": [],
     "no_claims_in_period": [],
     "no_open_shift": [],
     "no_plan_price": [],
     "no_recipe": [],
+    "not_acceptable": [],
     "not_an_approver": [],
     "not_cancellable": [],
     "not_closed": [],

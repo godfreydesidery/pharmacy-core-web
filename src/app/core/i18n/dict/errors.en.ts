@@ -178,6 +178,9 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.invalid_idempotency_key':
     'The request could not be sent safely; reload the page and try again.',
   'errors.method_not_allowed': 'This action is not available.',
+  'errors.invalid_text': 'A text holds a character that cannot be saved. Remove it and try again.',
+  'errors.missing_part': 'A file or part of the form was not sent. Choose it and try again.',
+  'errors.not_acceptable': 'The answer could not be sent in the form asked for.',
   'errors.unsupported_media_type': 'The request could not be read.',
   'errors.invalid_cursor': 'The list has changed; reload it.',
   'errors.invalid_limit': 'Show between 1 and 100 rows.',

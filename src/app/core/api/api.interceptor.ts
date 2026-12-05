@@ -166,8 +166,12 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       const selfApproval = error.extras['selfApproval'] === true;
       // The approval is bound to what it is for (QA-APPR-1): the reference the API named.
       const reference = (error.extras['reference'] as string | undefined) ?? null;
+      // Asked for the branch the request named (or none): the API binds an approval to it.
+      const branchUid = attempt.headers.get('X-Branch-Id');
       return from(
-        injector.get(ManagerApprovalService).ask({ action, amount, selfApproval, reference }),
+        injector
+          .get(ManagerApprovalService)
+          .ask({ action, amount, selfApproval, reference, branchUid }),
       ).pipe(
         switchMap((token) => {
           if (!token) {

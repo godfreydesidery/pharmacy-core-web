@@ -44,6 +44,9 @@ const REASONS: AdjustmentReason[] = [
   'OTHER',
 ];
 
+/** Reasons that only take stock away: the API refuses them on an increase (api#121). */
+const LOSS_REASONS: readonly AdjustmentReason[] = ['DAMAGE', 'THEFT_LOSS', 'EXPIRED_WRITE_OFF'];
+
 @Component({
   selector: 'app-adjustments',
   imports: [TranslatePipe, ...SHARED, LookupComponent],
@@ -150,7 +153,7 @@ const REASONS: AdjustmentReason[] = [
         </app-field>
         <app-field [label]="'inventory.reason' | t">
           <select class="select" formControlName="reasonCode">
-            @for (r of reasons; track r) {
+            @for (r of reasonsFor(); track r) {
               <option [value]="r">{{ r | label }}</option>
             }
           </select>
@@ -198,7 +201,12 @@ export default class AdjustmentsPage {
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
   private readonly confirm = inject(ConfirmService);
-  protected readonly reasons = REASONS;
+  /** The reasons that fit the change typed: an increase is never damage, theft or expiry. */
+  protected reasonsFor(): AdjustmentReason[] {
+    return this.form.controls.quantityChange.value > 0
+      ? REASONS.filter((r) => !LOSS_REASONS.includes(r))
+      : REASONS;
+  }
   /** The product picked, for the confirmation. */
   private readonly pickedName = signal<string | null>(null);
   protected readonly list = pagedList<Movement>(() =>
@@ -239,6 +247,13 @@ export default class AdjustmentsPage {
     serials: [''],
   });
 
+  /** Typing an increase while a loss reason is chosen moves the reason to a count correction. */
+  private readonly fitReason = this.form.controls.quantityChange.valueChanges.subscribe((q) => {
+    if (q > 0 && LOSS_REASONS.includes(this.form.controls.reasonCode.value)) {
+      this.form.controls.reasonCode.setValue('COUNT_CORRECTION');
+    }
+  });
+
   protected err(name: string): string | null {
     return controlError(this.form.get(name));
   }
@@ -267,8 +282,8 @@ export default class AdjustmentsPage {
       this.form.controls.quantityChange.setErrors({ api: 'Must not be zero' });
       return;
     }
-    if (this.form.controls.quantityChange.value < 0 && !this.form.controls.note.value.trim()) {
-      // Stock taken off the books always says why (FRD-5).
+    if (!this.form.controls.note.value.trim()) {
+      // Every change to stock says why, increases too (FRD-5, api#121).
       this.form.controls.note.setErrors({ api: this.translations.t('errors.note_required') });
       this.form.controls.note.markAsTouched();
       return;

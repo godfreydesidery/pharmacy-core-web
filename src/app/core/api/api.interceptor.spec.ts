@@ -121,6 +121,7 @@ describe('apiInterceptor', () => {
         amount: 80000,
         selfApproval: false,
         reference: 'Asha',
+        branchUid: 'branch-1',
       }),
     );
     const again = await vi.waitFor(() => http.expectOne('/api/v1/vouchers'));
@@ -129,6 +130,48 @@ describe('apiInterceptor', () => {
     expect(again.request.headers.get('Idempotency-Key')).toBe(key);
     again.flush({ success: true, data: { code: 'V1' } });
     expect(await result).toEqual({ code: 'V1' });
+  });
+
+  it('asks a tenant-wide save for a tenant-wide approval, not the screen branch', async () => {
+    const approvals = TestBed.inject(ManagerApprovalService);
+    const asked = vi.spyOn(approvals, 'ask').mockResolvedValue('pap_token');
+    const result = api.post('/promotions', { name: 'Deep' }, { noBranch: true });
+    const first = http.expectOne('/api/v1/promotions');
+    expect(first.request.headers.has('X-Branch-Id')).toBe(false);
+    first.flush(
+      { status: 403, reason: 'approval_required', action: 'DEEP_PROMOTION', amount: 30 },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await vi.waitFor(() =>
+      expect(asked).toHaveBeenCalledWith(expect.objectContaining({ branchUid: null })),
+    );
+    const again = await vi.waitFor(() => http.expectOne('/api/v1/promotions'));
+    expect(again.request.headers.has('X-Branch-Id')).toBe(false);
+    again.flush({ success: true, data: {} });
+    await result;
+  });
+
+  it('sends the approval for the branch the refused request named, or for none', async () => {
+    const approvals = TestBed.inject(ManagerApprovalService);
+    const base = { action: 'DEEP_PROMOTION', amount: 30 };
+
+    const tenantWide = approvals.approve({ ...base, branchUid: null }, 'm@x', 'pw');
+    const noBranch = http.expectOne('/api/v1/approvals');
+    expect(noBranch.request.headers.has('X-Branch-Id')).toBe(false);
+    noBranch.flush({ success: true, data: { token: 't1', approvedBy: 'M' } });
+    await tenantWide;
+
+    const elsewhere = approvals.approve({ ...base, branchUid: 'branch-2' }, 'm@x', 'pw');
+    const named = http.expectOne('/api/v1/approvals');
+    expect(named.request.headers.get('X-Branch-Id')).toBe('branch-2');
+    named.flush({ success: true, data: { token: 't2', approvedBy: 'M' } });
+    await elsewhere;
+
+    const screen = approvals.approve(base, 'm@x', 'pw');
+    const unchanged = http.expectOne('/api/v1/approvals');
+    expect(unchanged.request.headers.get('X-Branch-Id')).toBe('branch-1');
+    unchanged.flush({ success: true, data: { token: 't3', approvedBy: 'M' } });
+    await screen;
   });
 
   it('tells the dialog when the owner alone may approve it themselves', async () => {
@@ -151,6 +194,7 @@ describe('apiInterceptor', () => {
         amount: 80000,
         selfApproval: true,
         reference: null,
+        branchUid: 'branch-1',
       }),
     );
     const again = await vi.waitFor(() => http.expectOne('/api/v1/vouchers'));

@@ -15,8 +15,8 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
     "It is recorded as a self-approval, and shows as one in the audit trail and the owner's reports. Once someone else can approve, they must.",
   'approval.action.REFUND': 'this refund',
   'approval.action.LATE_RETURN': 'a return after the return window',
-  'approval.action.STOCK_WRITE_OFF': 'writing off stock',
-  'approval.action.CONTROLLED_WRITE_OFF': 'writing off a controlled medicine',
+  'approval.action.STOCK_WRITE_OFF': 'adjusting or writing off stock',
+  'approval.action.CONTROLLED_WRITE_OFF': "changing a controlled medicine's stock",
   'approval.action.LATE_OPENING_STOCK': 'opening stock in a branch that has traded',
   'approval.action.VOUCHER': 'this voucher',
   'approval.action.VOUCHER_VOID': 'voiding this voucher',
@@ -93,6 +93,8 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
   'count.review': 'Review differences',
   'count.lossValue': 'Shortages at cost:',
   'errors.note_required': 'Write a note saying why.',
+  'errors.invalid_reason_code':
+    'This reason only takes stock away: choose another reason for adding stock.',
   'errors.batch_cost_differs':
     'This batch is already in stock at {{batchUnitCost}} a unit, and opening stock of it comes at that cost. Record it as a goods receipt or use another batch number.',
   'errors.receiver_is_sender': 'Someone other than the person who sent it must receive it.',
