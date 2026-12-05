@@ -20,7 +20,10 @@ COPY --from=build /src/dist/pharmacy-core-web/browser ./dist/pharmacy-core-web/b
 COPY --from=build /src/scripts/serve-prod.mjs ./scripts/serve-prod.mjs
 # The server needs only node: npm, npx and corepack (and their bundled packages, which the image
 # scan flags) are removed from the runtime image.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# The base image is pinned; its Alpine packages are brought up to date at build time, so a fix
+# published after the pin (busybox, openssl, ...) reaches the image without a new base image.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+ && apk upgrade --no-cache
 USER node
 ENV PORT=4300 API_URL=http://localhost:8080
 EXPOSE 4300
