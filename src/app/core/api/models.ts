@@ -1347,6 +1347,10 @@ export interface PaymentRequest {
 
 export interface Voucher {
   uid: Uid;
+  /**
+   * Masked as `••••` plus the last 4 characters (api#114), except in the answer to
+   * `POST /vouchers`, the only place the full code is ever sent.
+   */
   code: string;
   initialValue: number;
   balance: number;

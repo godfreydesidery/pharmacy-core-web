@@ -190,36 +190,38 @@ export function sheetOrder(count: StockCount): StockCount {
         </div>
       } @else {
         <div class="card">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>{{ 'count.number' | t }}</th>
-                <th>{{ 'count.started' | t }}</th>
-                <th class="right">{{ 'count.lines' | t }}</th>
-                <th class="right">{{ 'count.varianceValue' | t }}</th>
-                <th>{{ 'count.status' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (c of counts.items(); track c.uid) {
-                <tr class="clickable" (click)="openCount(c.uid)">
-                  <td class="mono strong">
-                    <button type="button" class="row-link">{{ c.number }}</button>
-                  </td>
-                  <td class="muted">{{ c.createdAt | when }}</td>
-                  <td class="right">{{ c.counted }} / {{ c.lines }}</td>
-                  <td class="right">
-                    {{ c.varianceValue === null ? '—' : (c.varianceValue | money) }}
-                  </td>
-                  <td>{{ 'count.status.' + c.status | t }}</td>
-                </tr>
-              } @empty {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
                 <tr>
-                  <td colspan="5" class="empty">{{ 'count.none' | t }}</td>
+                  <th>{{ 'count.number' | t }}</th>
+                  <th>{{ 'count.started' | t }}</th>
+                  <th class="right">{{ 'count.lines' | t }}</th>
+                  <th class="right">{{ 'count.varianceValue' | t }}</th>
+                  <th>{{ 'count.status' | t }}</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (c of counts.items(); track c.uid) {
+                  <tr class="clickable" (click)="openCount(c.uid)">
+                    <td class="mono strong">
+                      <button type="button" class="row-link">{{ c.number }}</button>
+                    </td>
+                    <td class="muted">{{ c.createdAt | when }}</td>
+                    <td class="right">{{ c.counted }} / {{ c.lines }}</td>
+                    <td class="right">
+                      {{ c.varianceValue === null ? '—' : (c.varianceValue | money) }}
+                    </td>
+                    <td>{{ 'count.status.' + c.status | t }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="empty">{{ 'count.none' | t }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
         <app-pager [list]="counts" />
       }

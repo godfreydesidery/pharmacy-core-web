@@ -250,10 +250,19 @@ import { Translations } from '../../core/i18n/translations.store';
       max-width: 720px;
       margin-top: 18px;
     }
+    /* The cards may shrink to a phone's width (WCAG 1.4.10; QA-UI-2): long addresses wrap. */
+    .security > * {
+      min-width: 0;
+    }
     .head {
       display: flex;
+      flex-wrap: wrap;
       gap: 14px;
       align-items: flex-start;
+    }
+    /* On a phone the "sign out the others" button goes below the title instead of squeezing it. */
+    .head .grow {
+      flex-basis: 180px;
     }
     .grow {
       flex: 1;
@@ -347,6 +356,10 @@ import { Translations } from '../../core/i18n/translations.store';
     }
     .item small {
       font-size: 12px;
+    }
+    .item b,
+    .item small {
+      overflow-wrap: anywhere;
     }
   `,
 })

@@ -110,6 +110,15 @@ function matching(group: AbstractControl): ValidationErrors | null {
       <app-notification-preferences />
     </div>
   `,
+  // A long sign-in email wraps instead of making a phone scroll sideways (QA-UI-2).
+  styles: `
+    .page-head > div {
+      min-width: 0;
+    }
+    .page-head .sub {
+      overflow-wrap: anywhere;
+    }
+  `,
 })
 export default class AccountPage implements OnInit {
   protected readonly session = inject(SessionStore);

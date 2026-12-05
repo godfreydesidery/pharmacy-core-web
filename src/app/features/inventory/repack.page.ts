@@ -266,34 +266,36 @@ interface Row {
               </div>
             </div>
             <div class="card">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>{{ 'repack.pack' | t }}</th>
-                    <th>{{ 'repack.unit' | t }}</th>
-                    <th class="right">{{ 'repack.unitsPerPack' | t }}</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (l of links.value() ?? []; track l.unitProductUid) {
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
                     <tr>
-                      <td>{{ l.packProductName }}</td>
-                      <td>{{ l.unitProductName }}</td>
-                      <td class="right">{{ l.unitsPerPack }}</td>
-                      <td class="right">
-                        <button class="btn sm ghost" type="button" (click)="removeLink(l)">
-                          {{ 'repack.remove' | t }}
-                        </button>
-                      </td>
+                      <th>{{ 'repack.pack' | t }}</th>
+                      <th>{{ 'repack.unit' | t }}</th>
+                      <th class="right">{{ 'repack.unitsPerPack' | t }}</th>
+                      <th></th>
                     </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="4" class="empty">{{ 'repack.noLinks' | t }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (l of links.value() ?? []; track l.unitProductUid) {
+                      <tr>
+                        <td>{{ l.packProductName }}</td>
+                        <td>{{ l.unitProductName }}</td>
+                        <td class="right">{{ l.unitsPerPack }}</td>
+                        <td class="right">
+                          <button class="btn sm ghost" type="button" (click)="removeLink(l)">
+                            {{ 'repack.remove' | t }}
+                          </button>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="4" class="empty">{{ 'repack.noLinks' | t }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </div>
           }
           @case ('formulas') {

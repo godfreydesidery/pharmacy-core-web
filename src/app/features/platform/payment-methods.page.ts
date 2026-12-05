@@ -32,44 +32,46 @@ const ADAPTERS = ['NONE', 'MANUAL', 'SIMULATOR', 'MPESA', 'MIXX', 'AIRTEL', 'SEL
         </div>
       </div>
       <div class="card">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>{{ 'payments.method' | t }}</th>
-              <th>{{ 'payments.kind' | t }}</th>
-              <th>{{ 'payments.adapter' | t }}</th>
-              <th>{{ 'payments.connection' | t }}</th>
-              <th class="right">{{ 'payments.enabled' | t }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of registry.items(); track m.code) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
               <tr>
-                <td>
-                  <b>{{ m.name }}</b><small class="muted block mono">{{ m.code }}</small>
-                </td>
-                <td>{{ 'payments.kind.' + m.kind | t }}</td>
-                <td class="mono">{{ m.adapter }}</td>
-                <td>
-                  @if (m.pushAvailable) {
-                    <span class="badge green">{{ 'payments.pushReady' | t }}</span>
-                  } @else if (m.adapter !== 'NONE' && m.adapter !== 'MANUAL') {
-                    <span class="badge amber">{{ 'payments.notConnected' | t }}</span>
-                  } @else {
-                    <span class="muted">—</span>
-                  }
-                </td>
-                <td class="right">{{ (m.enabled ? 'payments.yes' : 'payments.no') | t }}</td>
-                <td class="right">
-                  <button class="btn sm" type="button" (click)="edit(m)">
-                    {{ 'payments.edit' | t }}
-                  </button>
-                </td>
+                <th>{{ 'payments.method' | t }}</th>
+                <th>{{ 'payments.kind' | t }}</th>
+                <th>{{ 'payments.adapter' | t }}</th>
+                <th>{{ 'payments.connection' | t }}</th>
+                <th class="right">{{ 'payments.enabled' | t }}</th>
+                <th></th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (m of registry.items(); track m.code) {
+                <tr>
+                  <td>
+                    <b>{{ m.name }}</b><small class="muted block mono">{{ m.code }}</small>
+                  </td>
+                  <td>{{ 'payments.kind.' + m.kind | t }}</td>
+                  <td class="mono">{{ m.adapter }}</td>
+                  <td>
+                    @if (m.pushAvailable) {
+                      <span class="badge green">{{ 'payments.pushReady' | t }}</span>
+                    } @else if (m.adapter !== 'NONE' && m.adapter !== 'MANUAL') {
+                      <span class="badge amber">{{ 'payments.notConnected' | t }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="right">{{ (m.enabled ? 'payments.yes' : 'payments.no') | t }}</td>
+                  <td class="right">
+                    <button class="btn sm" type="button" (click)="edit(m)">
+                      {{ 'payments.edit' | t }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
       <app-pager [list]="registry" />
       <p class="muted mt">{{ 'payments.notConnectedHint' | t }}</p>
