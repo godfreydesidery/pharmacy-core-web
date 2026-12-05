@@ -147,7 +147,8 @@
     "approval_invalid": [
       "action",
       "amount",
-      "reference"
+      "reference",
+      "selfApproval"
     ],
     "approval_required": [
       "action",
