@@ -15,8 +15,8 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
   'approval.approve': 'Idhinisha',
   'approval.action.REFUND': 'marejesho haya ya fedha',
   'approval.action.LATE_RETURN': 'kurudisha bidhaa baada ya muda wa kurudisha',
-  'approval.action.STOCK_WRITE_OFF': 'kufuta bidhaa',
-  'approval.action.CONTROLLED_WRITE_OFF': 'kufuta dawa inayodhibitiwa',
+  'approval.action.STOCK_WRITE_OFF': 'kurekebisha au kufuta bidhaa',
+  'approval.action.CONTROLLED_WRITE_OFF': 'kubadilisha akiba ya dawa inayodhibitiwa',
   'approval.action.LATE_OPENING_STOCK': 'bidhaa za mwanzo katika tawi lililokwisha kuuza',
   'approval.action.VOUCHER': 'vocha hii',
   'approval.action.VOUCHER_VOID': 'kufuta vocha hii',
@@ -93,6 +93,8 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
   'count.review': 'Kagua tofauti',
   'count.lossValue': 'Upungufu kwa gharama:',
   'errors.note_required': 'Andika maelezo ya sababu.',
+  'errors.invalid_reason_code':
+    'Sababu hii hupunguza bidhaa tu: chagua sababu nyingine ya kuongeza bidhaa.',
   'errors.batch_cost_differs':
     'Bechi hii tayari ipo kwa gharama ya {{batchUnitCost}} kwa kipande, na hifadhi yake ya kuanzia huingia kwa gharama hiyo. Iandike kama upokeaji wa bidhaa au tumia namba nyingine ya bechi.',
   'errors.receiver_is_sender': 'Mtu mwingine, si aliyetuma, lazima apokee.',

@@ -6,6 +6,7 @@ import { Membership, Voucher } from '../../core/api/models';
 import { TENANT_NAV } from '../../core/layout/nav';
 import { ShellComponent } from '../../core/layout/shell.component';
 import { SessionStore } from '../../core/session/session.store';
+import { ConfirmService } from '../../core/ui/confirm';
 import salesRoutes from './sales.routes';
 import VouchersPage from './vouchers.page';
 
@@ -28,6 +29,10 @@ function voucher(n: number, code: string): Voucher {
 class FakeApi {
   readonly list = [voucher(1, '••••7Q2K')];
   readonly posts: { path: string; body: unknown }[] = [];
+  /** The Idempotency-Key each POST /vouchers carried. */
+  readonly keys: (string | undefined)[] = [];
+  /** Whether the next sale fails (a network error), as a retry would follow. */
+  failNextSale = false;
   /** The refusal the next void gets, if any. */
   voidRefusal: ApiError | null = null;
 
@@ -38,7 +43,11 @@ class FakeApi {
     return Promise.reject(new ApiError(404, 'not_found', 'Not found'));
   }
 
-  post<T>(path: string, body?: unknown): Promise<T> {
+  post<T>(
+    path: string,
+    body?: unknown,
+    options?: { headers?: Record<string, string> },
+  ): Promise<T> {
     this.posts.push({ path, body });
     if (path.endsWith('/void')) {
       return this.voidRefusal
@@ -46,6 +55,11 @@ class FakeApi {
         : Promise.resolve({ ...this.list[0], status: 'VOID' } as T);
     }
     if (path === '/vouchers') {
+      this.keys.push(options?.headers?.['Idempotency-Key']);
+      if (this.failNextSale) {
+        this.failNextSale = false;
+        return Promise.reject(new ApiError(0, 'network_error', 'Offline'));
+      }
       return Promise.resolve(voucher(2, 'GIFT-8XK3-7Q2K') as T);
     }
     return Promise.reject(new ApiError(404, 'not_found', 'Not found'));
@@ -160,6 +174,86 @@ describe('Vouchers page', () => {
     expect(el().querySelector('.modal [role="alert"]')?.textContent).toContain(
       'That voucher is spent or void.',
     );
+  });
+
+  function sales(): number {
+    return api.posts.filter((p) => p.path === '/vouchers').length;
+  }
+
+  it('sells one voucher on a double click (QA-UI-3)', async () => {
+    const page = fixture.componentInstance;
+    page['startSale']();
+    const first = page['issue'](50000, 'CASH', '', '', '');
+    const second = page['issue'](50000, 'CASH', '', '', '');
+    await Promise.all([first, second]);
+    await settle();
+    expect(sales()).toBe(1);
+  });
+
+  it('sends the same Idempotency-Key when a sale is tried again, a new one for the next sale', async () => {
+    const page = fixture.componentInstance;
+    page['startSale']();
+    api.failNextSale = true;
+    await page['issue'](50000, 'CASH', '', '', '').catch(() => undefined);
+    await page['issue'](50000, 'CASH', '', '', '');
+    await settle();
+    expect(api.keys).toHaveLength(2);
+    expect(api.keys[0]).toBeTruthy();
+    expect(api.keys[1]).toBe(api.keys[0]);
+
+    page['startSale']();
+    await page['issue'](70000, 'CASH', '', '', '');
+    expect(api.keys[2]).toBeTruthy();
+    expect(api.keys[2]).not.toBe(api.keys[0]);
+  });
+
+  /** Answers the "close without copying?" question when it comes. */
+  function confirmClose(answer: boolean): void {
+    const confirm = TestBed.inject(ConfirmService);
+    void (async () => {
+      for (let i = 0; i < 50 && !confirm.current(); i++) {
+        await Promise.resolve();
+      }
+      confirm.settle(answer);
+    })();
+  }
+
+  it('asks before the sold code is closed uncopied; Keep it open keeps it (QA-UI-4)', async () => {
+    const page = fixture.componentInstance;
+    const confirm = TestBed.inject(ConfirmService);
+    page['startSale']();
+    await page['issue'](50000, 'CASH', '', '', '');
+    await settle();
+
+    const closing = page['closeIssued']();
+    await settle();
+    expect(confirm.current()?.title).toBe('Close without copying the code?');
+    expect(confirm.current()?.focus).toBe('cancel');
+    confirm.settle(false);
+    await closing;
+    await settle();
+    expect(el().querySelector('[data-testid="issued-code"]')).not.toBeNull();
+
+    const closed = page['closeIssued']();
+    await settle();
+    confirm.settle(true);
+    await closed;
+    await settle();
+    expect(el().querySelector('[data-testid="issued-code"]')).toBeNull();
+  });
+
+  it('closes without asking once the code was copied', async () => {
+    const page = fixture.componentInstance;
+    const confirm = TestBed.inject(ConfirmService);
+    Object.assign(navigator, { clipboard: { writeText: () => Promise.resolve() } });
+    page['startSale']();
+    await page['issue'](50000, 'CASH', '', '', '');
+    await settle();
+    await page['copyIssued']();
+    await page['closeIssued']();
+    await settle();
+    expect(confirm.current()).toBeFalsy();
+    expect(el().querySelector('[data-testid="issued-code"]')).toBeNull();
   });
 
   it('is behind sales.voucher in the menu and the route, as the list is in the API', () => {

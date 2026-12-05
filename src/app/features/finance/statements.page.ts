@@ -146,55 +146,59 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
                 <div class="card-pad">
                   <h3>{{ 'statements.assets' | t }}</h3>
                 </div>
-                <table class="table">
-                  <tbody>
-                    @for (l of b.assets.lines; track l.code) {
-                      <tr>
-                        <td class="mono">{{ l.code }}</td>
-                        <td>{{ l.name | account: l.code }}</td>
-                        <td class="right">{{ l.balance | money }}</td>
+                <div class="table-wrap">
+                  <table class="table">
+                    <tbody>
+                      @for (l of b.assets.lines; track l.code) {
+                        <tr>
+                          <td class="mono">{{ l.code }}</td>
+                          <td class="account">{{ l.name | account: l.code }}</td>
+                          <td class="right">{{ l.balance | money }}</td>
+                        </tr>
+                      }
+                      <tr class="strong">
+                        <td></td>
+                        <td>{{ 'statements.totalAssets' | t }}</td>
+                        <td class="right">{{ b.assets.total | money }}</td>
                       </tr>
-                    }
-                    <tr class="strong">
-                      <td></td>
-                      <td>{{ 'statements.totalAssets' | t }}</td>
-                      <td class="right">{{ b.assets.total | money }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
               </div>
               <div class="card">
                 <div class="card-pad">
                   <h3>{{ 'statements.liabilitiesEquity' | t }}</h3>
                 </div>
-                <table class="table">
-                  <tbody>
-                    @for (l of b.liabilities.lines; track l.code) {
+                <div class="table-wrap">
+                  <table class="table">
+                    <tbody>
+                      @for (l of b.liabilities.lines; track l.code) {
+                        <tr>
+                          <td class="mono">{{ l.code }}</td>
+                          <td class="account">{{ l.name | account: l.code }}</td>
+                          <td class="right">{{ l.balance | money }}</td>
+                        </tr>
+                      }
+                      @for (l of b.equity.lines; track l.code) {
+                        <tr>
+                          <td class="mono">{{ l.code }}</td>
+                          <td class="account">{{ l.name | account: l.code }}</td>
+                          <td class="right">{{ l.balance | money }}</td>
+                        </tr>
+                      }
                       <tr>
-                        <td class="mono">{{ l.code }}</td>
-                        <td>{{ l.name | account: l.code }}</td>
-                        <td class="right">{{ l.balance | money }}</td>
+                        <td></td>
+                        <td>{{ 'statements.currentEarnings' | t }}</td>
+                        <td class="right">{{ b.currentEarnings | money }}</td>
                       </tr>
-                    }
-                    @for (l of b.equity.lines; track l.code) {
-                      <tr>
-                        <td class="mono">{{ l.code }}</td>
-                        <td>{{ l.name | account: l.code }}</td>
-                        <td class="right">{{ l.balance | money }}</td>
+                      <tr class="strong">
+                        <td></td>
+                        <td>{{ 'statements.totalLiabilitiesEquity' | t }}</td>
+                        <td class="right">{{ b.liabilitiesAndEquity | money }}</td>
                       </tr>
-                    }
-                    <tr>
-                      <td></td>
-                      <td>{{ 'statements.currentEarnings' | t }}</td>
-                      <td class="right">{{ b.currentEarnings | money }}</td>
-                    </tr>
-                    <tr class="strong">
-                      <td></td>
-                      <td>{{ 'statements.totalLiabilitiesEquity' | t }}</td>
-                      <td class="right">{{ b.liabilitiesAndEquity | money }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
             <p class="mt" [class.text-red]="!b.balanced">
@@ -528,6 +532,11 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
     </div>
   `,
   styles: `
+    /* A long account name wraps instead of widening the page on a phone (QA-UI-2). */
+    td.account {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     td.cashier {
       white-space: normal;
       min-width: 220px;

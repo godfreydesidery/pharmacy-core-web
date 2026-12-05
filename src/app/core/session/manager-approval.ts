@@ -14,7 +14,7 @@ import { TranslatePipe } from '../i18n/t.pipe';
 import { Translations } from '../i18n/translations.store';
 import { apiUrl } from '../api/api.service';
 import { ApiError } from '../api/api-error';
-import { SILENT } from '../api/api.interceptor';
+import { NO_BRANCH, SILENT } from '../api/api.interceptor';
 import { SettingsStore } from '../format/settings.store';
 import { formatMoney } from '../format/format';
 import { DialogDirective } from '../ui/dialog';
@@ -36,6 +36,12 @@ export interface ApprovalRequest {
    * self-approval).
    */
   selfApproval?: boolean;
+  /**
+   * The branch the refused request was sent for (its `X-Branch-Id`), or null when it named none.
+   * The API binds an approval to its branch, so the approval is asked for the same one: a
+   * tenant-wide save (price lists, promotions) gets a tenant-wide approval, not the screen's branch.
+   */
+  branchUid?: string | null;
 }
 
 /** Actions whose amount is a percent off, not money. */
@@ -105,8 +111,16 @@ export class ManagerApprovalService {
             password,
             ...(code ? { code } : {}),
           },
-          // The dialog shows the refusal itself (wrong password, not a manager), not a toast.
-          { context: new HttpContext().set(SILENT, true) },
+          // The dialog shows the refusal itself (wrong password, not a manager), not a toast. The
+          // approval names the branch the refused request named, and none when it named none.
+          request.branchUid === undefined
+            ? { context: new HttpContext().set(SILENT, true) }
+            : request.branchUid
+              ? {
+                  context: new HttpContext().set(SILENT, true),
+                  headers: { 'X-Branch-Id': request.branchUid },
+                }
+              : { context: new HttpContext().set(SILENT, true).set(NO_BRANCH, true) },
         ),
       );
     } catch (failure) {
