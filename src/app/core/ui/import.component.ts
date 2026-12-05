@@ -13,10 +13,24 @@ import { SILENT } from '../api/api.interceptor';
 import { Api, apiUrl, toParams } from '../api/api.service';
 import { TranslatePipe } from '../i18n/t.pipe';
 import { Translations } from '../i18n/translations.store';
+import { ManagerApprovalService } from '../session/manager-approval';
 import { SessionStore } from '../session/session.store';
 import { IconComponent } from './icon.component';
 import { ModalComponent } from './overlay.components';
 import { ToastService } from './toast.service';
+
+/**
+ * A manager's approval an import needs (QA-IMP-1): the members of a request's 403
+ * `approval_required`, and the branch the approval is bound to (the import's own `X-Branch-Id`, or
+ * null when it named none).
+ */
+export interface ImportApproval {
+  action: string;
+  amount: number;
+  reference: string | null;
+  branchUid: string | null;
+  selfApproval: boolean;
+}
 
 /** A problem the API found in an upload: its row (headings are row 1), column and words. */
 export interface ImportProblem {
@@ -24,6 +38,8 @@ export interface ImportProblem {
   column: string | null;
   reason: string;
   message: string;
+  /** Only on `approval_required` (or `approval_invalid`): the approval it needs. */
+  approval?: ImportApproval;
 }
 
 /** The API's answer to a check or an import. */
@@ -35,12 +51,39 @@ export interface ImportReport {
   saved: boolean;
   problemCount: number;
   problems: ImportProblem[];
+  /**
+   * The approvals the import needs, one per action (an import is approved once per action for the
+   * whole file); empty when it needs none.
+   */
+  approvals?: ImportApproval[];
+}
+
+/** More rounds of asking than this means the API keeps asking for something new: stop. */
+const MAX_APPROVAL_ROUNDS = 4;
+
+/**
+ * Whether the report's only problems are approvals a manager can give: then the file imports once
+ * they are given, so Import asks for them instead of staying disabled.
+ */
+export function onlyApprovals(report: ImportReport | null): boolean {
+  return (
+    !!report &&
+    report.problemCount > 0 &&
+    report.problemCount === report.problems.length &&
+    (report.approvals?.length ?? 0) > 0 &&
+    report.problems.every((p) => !!p.approval)
+  );
 }
 
 /**
  * The Import button of a list and its dialog: download the template, choose an Excel or CSV file,
  * see every problem by row and column (nothing is saved), then import — all rows or none. The API
  * routes are {@code <path>/template}, {@code <path>/check} and {@code <path>} itself.
+ *
+ * A file whose only problems are a manager's approvals (a deep price, a change of a medicine's
+ * class, late opening stock) is imported as any other request needing approval is sent: Import
+ * asks a manager on this screen for each approval the report names, then sends the file again with
+ * them as `X-Approval` (QA-IMP-1).
  */
 @Component({
   selector: 'app-import',
@@ -89,11 +132,18 @@ export interface ImportReport {
                 'ui.import.ready' | t: { rows: r.rows, creating: r.creating, updating: r.updating }
               }}
             </div>
+          } @else if (needsApproval()) {
+            <div class="notice tone-amber" data-testid="import-approval">
+              <app-icon name="alert" />
+              {{ 'ui.import.approvalNeeded' | t }}
+            </div>
           } @else {
             <div class="notice tone-amber" data-testid="import-problems">
               <app-icon name="alert" />
               {{ 'ui.import.problems' | t: { count: r.problemCount } }}
             </div>
+          }
+          @if (r.problemCount > 0) {
             <div class="table-wrap problems">
               <table class="table">
                 <thead>
@@ -108,7 +158,7 @@ export interface ImportReport {
                     <tr>
                       <td class="mono">{{ p.row ?? '—' }}</td>
                       <td>{{ p.column ?? '—' }}</td>
-                      <td>{{ p.message }}</td>
+                      <td>{{ problemText(p) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -131,7 +181,7 @@ export interface ImportReport {
             [disabled]="!ready() || busy()"
             (click)="save()"
           >
-            {{ 'ui.import.save' | t }}
+            {{ (needsApproval() ? 'ui.import.askManager' : 'ui.import.save') | t }}
           </button>
         </div>
       </app-modal>
@@ -187,6 +237,7 @@ export class ImportComponent {
   private readonly translations = inject(Translations);
   private readonly toasts = inject(ToastService);
   private readonly session = inject(SessionStore);
+  private readonly approvals = inject(ManagerApprovalService);
 
   /** The import route, such as /products/import. */
   readonly path = input.required<string>();
@@ -207,10 +258,32 @@ export class ImportComponent {
   protected readonly report = signal<ImportReport | null>(null);
   protected readonly failure = signal<string | null>(null);
   protected readonly allowed = computed(() => this.session.can(this.permission()));
+  /** Every problem is an approval a manager can give here. */
+  protected readonly needsApproval = computed(() => onlyApprovals(this.report()));
   protected readonly ready = computed(() => {
     const r = this.report();
-    return !!this.file() && !!r && r.problemCount === 0 && r.rows > 0;
+    return !!this.file() && !!r && r.rows > 0 && (r.problemCount === 0 || this.needsApproval());
   });
+
+  /**
+   * A problem's words: the API's sentence, but an approval in the user's language, naming what a
+   * manager approves (the API words it in English).
+   */
+  protected problemText(problem: ImportProblem): string {
+    const approval = problem.approval;
+    if (!approval) {
+      return problem.message;
+    }
+    if (problem.reason === 'approval_invalid') {
+      return this.translations.t('errors.approval_invalid', undefined, problem.message);
+    }
+    const action = this.translations.t(
+      `approval.action.${approval.action}`,
+      undefined,
+      approval.action.toLowerCase().replace(/_/g, ' '),
+    );
+    return this.translations.t('ui.import.approvalRow', { action }, problem.message);
+  }
 
   protected show(): void {
     this.file.set(null);
@@ -262,6 +335,12 @@ export class ImportComponent {
     }
   }
 
+  /**
+   * Imports the file. When the report names approvals, a manager gives each on this screen first,
+   * and the file goes with them as `X-Approval`. If the import then names an approval the check
+   * could not foresee (or one given no longer fits, such as an expired one), it is asked for and
+   * the file sent again with every approval, a few rounds at most.
+   */
   protected async save(): Promise<void> {
     const chosen = this.file();
     if (!chosen) {
@@ -269,19 +348,43 @@ export class ImportComponent {
     }
     this.busy.set(true);
     try {
-      const report = await this.send('', chosen);
-      if (report.saved) {
-        this.toasts.success(
-          this.translations.t('ui.import.done', {
-            creating: report.creating,
-            updating: report.updating,
-          }),
-        );
-        this.open.set(false);
-        this.imported.emit(report);
-      } else {
-        // Something changed since the check (another person's edit): show what stopped it.
-        this.report.set(report);
+      const current = this.report();
+      let needed = onlyApprovals(current) ? (current?.approvals ?? []) : [];
+      const tokens = new Map<string, string>();
+      for (let round = 0; ; round++) {
+        for (const approval of needed) {
+          const token = await this.approvals.ask({
+            action: approval.action,
+            amount: approval.amount,
+            reference: approval.reference,
+            selfApproval: approval.selfApproval,
+            // Bound to the import's branch, or none when the import named none (QA-APPR-1).
+            branchUid: approval.branchUid ?? null,
+          });
+          if (!token) {
+            // Not approved: nothing was sent, the report stays as it is.
+            return;
+          }
+          tokens.set(approval.action, token);
+        }
+        const report = await this.send('', chosen, [...tokens.values()]);
+        if (report.saved) {
+          this.toasts.success(
+            this.translations.t('ui.import.done', {
+              creating: report.creating,
+              updating: report.updating,
+            }),
+          );
+          this.open.set(false);
+          this.imported.emit(report);
+          return;
+        }
+        if (!onlyApprovals(report) || round + 1 >= MAX_APPROVAL_ROUNDS) {
+          // Something changed since the check (another person's edit): show what stopped it.
+          this.report.set(report);
+          return;
+        }
+        needed = report.approvals ?? [];
       }
     } catch (failure) {
       this.failure.set((failure as Error)?.message ?? this.translations.t('ui.import.failed'));
@@ -290,13 +393,16 @@ export class ImportComponent {
     }
   }
 
-  private send(suffix: string, file: File): Promise<ImportReport> {
+  private send(suffix: string, file: File, approvals: string[] = []): Promise<ImportReport> {
     const form = new FormData();
     form.append('file', file, file.name);
     return this.api.post<ImportReport>(
       `${this.path()}${suffix}?lang=${encodeURIComponent(this.translations.lang())}`,
       form,
-      { silent: true },
+      // Several approvals go in one list header, as for any request that needs two.
+      approvals.length
+        ? { silent: true, headers: { 'X-Approval': approvals.join(', ') } }
+        : { silent: true },
     );
   }
 }

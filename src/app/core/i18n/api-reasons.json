@@ -147,7 +147,8 @@
     "approval_invalid": [
       "action",
       "amount",
-      "reference"
+      "reference",
+      "selfApproval"
     ],
     "approval_required": [
       "action",
@@ -462,6 +463,14 @@
     "onset_in_future": [],
     "opening_balances_posted": [],
     "orders_required": [],
+    "output_cost_below_minor_unit": [
+      "inputCost",
+      "quantity"
+    ],
+    "output_cost_not_exact": [
+      "batch",
+      "batchUnitCost"
+    ],
     "over_receipt": [],
     "overpaid_non_cash": [],
     "overpayment": [
