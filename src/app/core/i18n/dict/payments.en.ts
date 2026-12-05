@@ -78,6 +78,11 @@ export const PAYMENTS_EN: Readonly<Record<string, string>> = {
     'Give this code to the customer now: it will not be shown again. The list shows only its last 4 characters.',
   'vouchers.codeCopied': 'Voucher code copied',
   'vouchers.done': 'Done',
+  'vouchers.closeUncopied.title': 'Close without copying the code?',
+  'vouchers.closeUncopied.text':
+    'This voucher code will not be shown again. Make sure the customer has it before you close.',
+  'vouchers.closeUncopied.ok': 'Close',
+  'vouchers.closeUncopied.keep': 'Keep it open',
   'vouchers.voidReason': 'Reason',
   'vouchers.voidReasonHint': 'Why this voucher is being voided',
   'vouchers.confirmVoid': 'Void voucher {{code}}?',

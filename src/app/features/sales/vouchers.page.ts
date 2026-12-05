@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { Translations } from '../../core/i18n/translations.store';
 import { SessionStore } from '../../core/session/session.store';
 import { SHARED } from '../../core/shared';
+import { ConfirmService } from '../../core/ui/confirm';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 
@@ -25,7 +26,7 @@ import { ToastService } from '../../core/ui/toast.service';
         </div>
         @if (session.can('sales.voucher') && session.branch()) {
           <div class="actions">
-            <button class="btn primary" type="button" (click)="open.set(true)">
+            <button class="btn primary" type="button" (click)="startSale()">
               <app-icon name="plus" [size]="16" /> {{ 'vouchers.sell' | t }}
             </button>
           </div>
@@ -112,7 +113,7 @@ import { ToastService } from '../../core/ui/toast.service';
     </app-modal>
 
     <!-- The full code comes only in the answer to POST /vouchers: the list shows it masked. -->
-    <app-modal [open]="!!issued()" [title]="'vouchers.issuedTitle' | t" (closed)="issued.set(null)">
+    <app-modal [open]="!!issued()" [title]="'vouchers.issuedTitle' | t" (closed)="closeIssued()">
       @if (issued(); as v) {
         <div class="stack">
           <div class="notice tone-amber">
@@ -126,7 +127,7 @@ import { ToastService } from '../../core/ui/toast.service';
         </div>
       }
       <ng-container footer>
-        <button class="btn" type="button" (click)="issued.set(null)">
+        <button class="btn" type="button" (click)="closeIssued()">
           {{ 'vouchers.done' | t }}
         </button>
         <button class="btn primary" type="button" (click)="copyIssued()">
@@ -177,11 +178,19 @@ export default class VouchersPage {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
+  private readonly confirm = inject(ConfirmService);
   protected readonly paidByOptions = ['CASH', 'MOBILE_MONEY', 'CARD', 'BANK_TRANSFER'];
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   /** The voucher just sold, from the POST answer: the only one that carries the full code. */
   protected readonly issued = signal<Voucher | null>(null);
+  /** Whether the code just sold was copied: closing before that asks first (QA-UI-4). */
+  private readonly issuedCopied = signal(false);
+  /**
+   * One Idempotency-Key per sale of a voucher, made when the form opens: a second click, or the
+   * request sent again, is the same sale to the API, so it is recorded once (QA-UI-3).
+   */
+  private saleKey = crypto.randomUUID();
   /** The voucher being voided: the API wants a reason (QA-FIN-2). */
   protected readonly voiding = signal<Voucher | null>(null);
   /** A refusal of the void that names no field, shown in the dialog. */
@@ -198,20 +207,30 @@ export default class VouchersPage {
     expiresOn: string,
     code: string,
   ): Promise<void> {
+    // A second click lands before the button is disabled: it must not sell a second voucher.
+    if (this.busy()) {
+      return;
+    }
     if (!(value > 0)) {
       this.toasts.error(this.translations.t('vouchers.valueNeeded'));
       return;
     }
     this.busy.set(true);
     try {
-      const v = await this.api.post<Voucher>('/vouchers', {
-        value,
-        paidBy,
-        holderName: holderName || null,
-        expiresOn: expiresOn || null,
-        code: code || null,
-      });
+      const v = await this.api.post<Voucher>(
+        '/vouchers',
+        {
+          value,
+          paidBy,
+          holderName: holderName || null,
+          expiresOn: expiresOn || null,
+          code: code || null,
+        },
+        { headers: { 'Idempotency-Key': this.saleKey } },
+      );
       this.open.set(false);
+      this.saleKey = crypto.randomUUID();
+      this.issuedCopied.set(false);
       this.issued.set(v);
       void this.vouchers.reload();
     } finally {
@@ -222,10 +241,38 @@ export default class VouchersPage {
   protected async copyIssued(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.issued()?.code ?? '');
+      this.issuedCopied.set(true);
       this.toasts.success(this.translations.t('vouchers.codeCopied'));
     } catch {
       this.toasts.error(this.translations.t('toast.copyFailed'));
     }
+  }
+
+  /** Opens the sale form with a new Idempotency-Key for this sale. */
+  protected startSale(): void {
+    this.saleKey = crypto.randomUUID();
+    this.open.set(true);
+  }
+
+  /**
+   * Closes the sold code's dialog. The code is never shown again, so closing it (Done, ×, Escape, a
+   * click beside it) before it was copied asks first (QA-UI-4).
+   */
+  protected async closeIssued(): Promise<void> {
+    if (!this.issuedCopied()) {
+      const close = await this.confirm.ask({
+        icon: 'warning',
+        title: this.translations.t('vouchers.closeUncopied.title'),
+        text: this.translations.t('vouchers.closeUncopied.text'),
+        confirmText: this.translations.t('vouchers.closeUncopied.ok'),
+        cancelText: this.translations.t('vouchers.closeUncopied.keep'),
+        focus: 'cancel',
+      });
+      if (!close) {
+        return;
+      }
+    }
+    this.issued.set(null);
   }
 
   protected startVoid(v: Voucher): void {

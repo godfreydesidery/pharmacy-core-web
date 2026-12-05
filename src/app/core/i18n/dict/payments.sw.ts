@@ -78,6 +78,11 @@ export const PAYMENTS_SW: Readonly<Record<string, string>> = {
     'Mpe mteja msimbo huu sasa: hautaonyeshwa tena. Orodha inaonyesha herufi 4 za mwisho tu.',
   'vouchers.codeCopied': 'Msimbo wa vocha umenakiliwa',
   'vouchers.done': 'Nimemaliza',
+  'vouchers.closeUncopied.title': 'Funga bila kunakili msimbo?',
+  'vouchers.closeUncopied.text':
+    'Msimbo wa vocha hii hautaonyeshwa tena. Hakikisha mteja ameupata kabla ya kufunga.',
+  'vouchers.closeUncopied.ok': 'Funga',
+  'vouchers.closeUncopied.keep': 'Iache wazi',
   'vouchers.voidReason': 'Sababu',
   'vouchers.voidReasonHint': 'Kwa nini vocha hii inabatilishwa',
   'vouchers.confirmVoid': 'Batilisha vocha {{code}}?',
