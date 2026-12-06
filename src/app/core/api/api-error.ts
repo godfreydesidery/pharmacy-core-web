@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { Lang, Params } from '../i18n/translations.store';
+import { retryText } from '../i18n/retry';
 
 /** An RFC 9457 problem from the API, or a transport failure in the same shape. */
 export interface ProblemDetail {
@@ -82,8 +83,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Reasons that may succeed after a wait (Retry-After): the dictionary's words and when to try
+ * again, in every language, so the wait reads the same in English and Swahili.
+ */
+const SAYS_WHEN = new Set(['prices_busy', 'voucher_attempts_exceeded']);
+
 /** Reasons whose server wording is technical, so even English shows the dictionary text. */
-const FRIENDLY_IN_EVERY_LANGUAGE = new Set(['invalid_uid', 'batch_quarantined']);
+const FRIENDLY_IN_EVERY_LANGUAGE = new Set(['invalid_uid', 'batch_quarantined', ...SAYS_WHEN]);
 
 /** Returned by `t` when the dictionary has no line, so a missing line is told from a found one. */
 const MISSING = '\u0000errors.missing';
@@ -126,6 +133,9 @@ export function localizeError(
   let message = t(`errors.${error.reason}`, params, MISSING);
   if (message === MISSING && error.reason.startsWith('invalid_')) {
     message = t('errors.invalid_input', params, MISSING);
+  }
+  if (message !== MISSING && SAYS_WHEN.has(error.reason) && error.retryAfterSeconds) {
+    message = `${message} ${retryText(error.retryAfterSeconds, t)}`;
   }
   if (message === MISSING || message === error.message) {
     return error;

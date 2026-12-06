@@ -10,8 +10,9 @@ import {
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { approvalText } from '../i18n/approval-text';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { Translations } from '../i18n/translations.store';
+import { Params, Translations } from '../i18n/translations.store';
 import { apiUrl } from '../api/api.service';
 import { ApiError } from '../api/api-error';
 import { NO_BRANCH, SILENT } from '../api/api.interceptor';
@@ -49,13 +50,30 @@ export interface ApprovalRequest {
    */
   items?: string[] | null;
   itemCount?: number | null;
+  /**
+   * A manual exchange rate far from the last one (FX_RATE_JUMP, owner's decision of 6 Dec 2026):
+   * the problem's `previousRate`, `rate`, `changePercent` and `maxChangePercent`, so the manager
+   * sees how far it moves.
+   */
+  rateJump?: RateJump | null;
+}
+
+/** FX_RATE_JUMP's members: the rate in force, the new one, and the change against the most allowed. */
+export interface RateJump {
+  previousRate: number;
+  rate: number;
+  changePercent: number;
+  maxChangePercent: number;
 }
 
 /** The most items the dialog lists; the rest are counted. */
 export const ITEMS_SHOWN = 10;
 
-/** Actions whose amount is a percent off, not money. */
-const PERCENT_ACTIONS = new Set(['DEEP_DISCOUNT', 'DEEP_PROMOTION']);
+/**
+ * Actions whose amount is a percent, not money: a percent off (a deep discount, promotion or price;
+ * a price of 0 is 100), or how far a manual exchange rate moves (FX_RATE_JUMP).
+ */
+const PERCENT_ACTIONS = new Set(['DEEP_DISCOUNT', 'DEEP_PROMOTION', 'DEEP_PRICE', 'FX_RATE_JUMP']);
 
 interface Granted {
   token: string;
@@ -172,6 +190,20 @@ export class ManagerApprovalService {
               {{ 'approval.amount' | t }}: <b>{{ amount }}</b>
             </p>
           }
+          @if (open.request.rateJump; as jump) {
+            <p class="amount" data-testid="approval-rate-jump">
+              {{
+                'approval.rateJump'
+                  | t
+                    : {
+                        previousRate: number(jump.previousRate),
+                        rate: number(jump.rate),
+                        changePercent: number(jump.changePercent),
+                        maxChangePercent: number(jump.maxChangePercent),
+                      }
+              }}
+            </p>
+          }
           @if (shownItems().length || open.request.reference) {
             <div class="what" data-testid="approval-what">
               <span class="what-label">{{ 'approval.what' | t }}</span>
@@ -186,11 +218,11 @@ export class ManagerApprovalService {
                 </ul>
                 @if (open.request.reference) {
                   <span class="reference" data-testid="approval-reference">
-                    {{ 'approval.reference' | t }}: {{ open.request.reference }}
+                    {{ 'approval.reference' | t }}: {{ referenceText() }}
                   </span>
                 }
               } @else {
-                <b class="subject" data-testid="approval-reference">{{ open.request.reference }}</b>
+                <b class="subject" data-testid="approval-reference">{{ referenceText() }}</b>
               }
             </div>
           }
@@ -362,10 +394,32 @@ export class ManagerApprovalComponent {
     );
   });
 
-  /** What the approval covers, the first {@link ITEMS_SHOWN} of them. */
-  protected readonly shownItems = computed(() =>
-    (this.service.open()?.request.items ?? []).slice(0, ITEMS_SHOWN),
+  /**
+   * What the approval covers, the first {@link ITEMS_SHOWN} of them, in the user's language: the
+   * API words them in English around the medicines' names (QA-I18N-2).
+   */
+  protected readonly shownItems = computed(() => {
+    const lang = this.translations.lang();
+    const t = this.tr;
+    return (this.service.open()?.request.items ?? [])
+      .slice(0, ITEMS_SHOWN)
+      .map((item) => approvalText(item, lang, t));
+  });
+
+  /** The reference as shown; the approval is still asked for the API's own text. */
+  protected readonly referenceText = computed(() =>
+    approvalText(this.service.open()?.request.reference ?? '', this.translations.lang(), this.tr),
   );
+
+  private readonly tr = (key: string, params?: Params, fallback?: string) =>
+    this.translations.t(key, params, fallback);
+
+  /** A rate or percent in the language's digits, up to 6 decimals (a rate such as 0.000385). */
+  protected number(value: number): string {
+    return Number(value).toLocaleString(this.translations.locale(), {
+      maximumFractionDigits: 6,
+    });
+  }
 
   /** How many it covers beyond those listed (the API lists at most 50 and counts them all). */
   protected readonly moreItems = computed(() => {
@@ -418,7 +472,12 @@ export class ManagerApprovalComponent {
     } catch (failure) {
       const error = failure as ApiError;
       this.error.set(
-        this.translations.t(`errors.${error.reason}`, undefined, error.message) || error.message,
+        // The approver works at some branches only, and this approval covers every branch
+        // (a tenant-wide price or setting, owner's decision of 6 Dec 2026, api#131).
+        error.reason === 'all_branches_required'
+          ? this.translations.t('approval.allBranchesRequired')
+          : this.translations.t(`errors.${error.reason}`, undefined, error.message) ||
+              error.message,
       );
       if (error.reason === 'approver_code_required' || error.reason === 'invalid_code') {
         // The password was right: keep it, and ask for the authenticator code.
