@@ -126,6 +126,7 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                     <td colspan="9">
                       <app-empty
                         [for]="list"
+                        [rowHeight]="59"
                         icon="receipt"
                         [title]="'sales.noSales' | t"
                         [text]="'ui.empty.sales' | t"

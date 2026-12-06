@@ -4,7 +4,7 @@
 <aside class="sidebar">
   <a class="brand" routerLink="/">
     @if (logo.url(); as logoUrl) {
-      <img class="tenant-logo" [src]="logoUrl" alt="" />
+      <img class="tenant-logo" [src]="logoUrl" alt="" width="36" height="36" />
     } @else {
       <app-logo [size]="36" />
     }
@@ -101,7 +101,7 @@
     @if (session.tenant(); as tenant) {
       <a class="workspace" routerLink="/workspace" [title]="'shell.switchPharmacy' | t">
         @if (logo.url(); as logoUrl) {
-          <img class="ws-mark ws-logo" [src]="logoUrl" alt="" />
+          <img class="ws-mark ws-logo" [src]="logoUrl" alt="" width="30" height="30" />
         } @else {
           <span class="ws-mark">{{ tenant.code.slice(0, 2) }}</span>
         }

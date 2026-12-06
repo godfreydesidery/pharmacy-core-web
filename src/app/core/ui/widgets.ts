@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Signal,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Tone, toneOf } from '../format/format';
 import { enumLabel } from '../format/pipes';
@@ -65,6 +73,11 @@ export class StatComponent {
   protected readonly abs = computed(() => Math.abs(this.change() ?? 0).toFixed(1));
 }
 
+/** Rows of room a loading list keeps when it is not paged (a `loaded` list or `loading`). */
+const DEFAULT_SKELETON_ROWS = 8;
+/** The most placeholder rows (a page of 100 keeps room for half of it). */
+const MAX_SKELETON_ROWS = 50;
+
 /**
  * The empty, loading or failed state of a list. Given the list (`[for]="list"`, a
  * {@link LoadState} such as a `pagedList` or `loaded` value), it follows its loading and, when
@@ -77,10 +90,14 @@ export class StatComponent {
   template: `
     <div class="empty" [class.busy]="busy()" [attr.role]="failure() ? 'alert' : null">
       @if (busy()) {
-        <div class="stack" style="max-width:420px;margin:0 auto">
-          <div class="skeleton"></div>
-          <div class="skeleton" style="width:80%"></div>
-          <div class="skeleton" style="width:60%"></div>
+        <!-- One placeholder per row the list will show, each a row's height: the rows arrive
+             into the room kept for them, so the pager and what follows stay put (QA-PERF-1). -->
+        <div class="skeleton-rows" aria-hidden="true" [style.--row-h.px]="rowHeight()">
+          @for (n of skeletonRows(); track n) {
+            <div class="skeleton-row">
+              <div class="skeleton" [style.width.%]="widths[n % widths.length]"></div>
+            </div>
+          }
         </div>
       } @else if (failure(); as error) {
         <app-icon name="alert" [size]="34" [stroke]="1.4" />
@@ -104,6 +121,18 @@ export class EmptyComponent {
   readonly icon = input('box');
   readonly title = input<string | null>(null);
   readonly text = input('');
+  /** How many rows to keep room for while loading; a paged list's page size when left out. */
+  readonly rows = input<number | null>(null);
+  /** A loaded row's height in px: 46 for a text row, about 60 for one with a thumbnail. */
+  readonly rowHeight = input(46);
+
+  protected readonly widths = [92, 76, 84, 64];
+  protected readonly skeletonRows = computed(() => {
+    const list = this.for() as (LoadState & { size?: Signal<number> }) | null;
+    const wanted = this.rows() ?? list?.size?.() ?? DEFAULT_SKELETON_ROWS;
+    const count = Math.min(Math.max(Math.round(wanted), 1), MAX_SKELETON_ROWS);
+    return Array.from({ length: count }, (_, i) => i);
+  });
 
   protected readonly busy = computed(() => this.loading() || !!this.for()?.loading());
   protected readonly failure = computed(() => this.for()?.error() ?? null);
@@ -296,7 +325,13 @@ export class PagerComponent {
           (click)="open(toast)"
         >
           <app-icon
-            [name]="toast.kind === 'error' ? 'alert' : toast.kind === 'info' ? 'bell' : 'check'"
+            [name]="
+              toast.kind === 'error' || toast.kind === 'warning'
+                ? 'alert'
+                : toast.kind === 'info'
+                  ? 'bell'
+                  : 'check'
+            "
           />
           <span>{{ toast.message }}</span>
         </div>
@@ -335,6 +370,9 @@ export class PagerComponent {
     }
     .toast.info app-icon {
       color: #93c5fd;
+    }
+    .toast.warning app-icon {
+      color: #fbbf24;
     }
     .toast.linked span {
       text-decoration: underline;

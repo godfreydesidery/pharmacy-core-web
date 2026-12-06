@@ -39,18 +39,20 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
               [placeholder]="'catalogue.nameGenericBrandSkuOrGtin' | t"
               (input)="q.set($any($event.target).value)"
           /></label>
-          @if (categories.value(); as cats) {
-            <select
-              class="select"
-              style="width:auto"
-              (change)="categoryUid.set($any($event.target).value)"
-            >
-              <option value="">{{ 'catalogue.allCategories' | t }}</option>
-              @for (c of cats; track c.uid) {
-                <option [value]="c.uid">{{ c.path }}</option>
-              }
-            </select>
-          }
+          <!-- Always there, filled when the categories arrive: a filter appearing late moved the
+               toolbar and pushed the list down on a phone (QA-PERF-1). -->
+          <select
+            class="select"
+            style="width:auto"
+            [attr.aria-label]="'catalogue.category' | t"
+            [disabled]="!categories.value()"
+            (change)="categoryUid.set($any($event.target).value)"
+          >
+            <option value="">{{ 'catalogue.allCategories' | t }}</option>
+            @for (c of categories.value() ?? []; track c.uid) {
+              <option [value]="c.uid">{{ c.path }}</option>
+            }
+          </select>
           <select
             class="select"
             style="width:auto"
@@ -136,6 +138,7 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                   <td colspan="9">
                     <app-empty
                       [for]="list"
+                      [rowHeight]="60"
                       icon="pill"
                       [title]="'catalogue.noProducts' | t"
                       [text]="'ui.empty.products' | t"
