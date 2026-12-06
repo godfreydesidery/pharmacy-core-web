@@ -25,6 +25,19 @@
         >
           <app-icon name="x" [size]="16" /> {{ 'pos.cancelSale' | t }}
         </button>
+        <!-- The drawer opened without a sale is recorded for the managers' no-sale report
+             (web#77, FRD-20). F8 opens it too. -->
+        <button
+          type="button"
+          class="btn"
+          data-testid="no-sale"
+          aria-keyshortcuts="F8"
+          [title]="'pos.noSale.hint' | t"
+          [disabled]="locked()"
+          (click)="openNoSale()"
+        >
+          <app-icon name="cash" [size]="16" /> {{ 'pos.noSale.button' | t }}
+        </button>
         @if (session.can('sales.view')) {
           <a class="btn" routerLink="/sales"
             ><app-icon name="file" [size]="16" /> {{ 'pos.salesHistory' | t }}</a
@@ -978,6 +991,36 @@
   (picked)="pickedSerials($event)"
   (closed)="closeSerials()"
 />
+
+<app-modal [open]="noSaleOpen()" [title]="'pos.noSale.title' | t" (closed)="noSaleOpen.set(false)">
+  <form class="stack" (submit)="$event.preventDefault(); recordNoSale()">
+    <p class="muted" style="margin-top: 0">{{ 'pos.noSale.text' | t }}</p>
+    <app-field [label]="'pos.noSale.reason' | t" [hint]="'pos.noSale.reasonHint' | t">
+      <input
+        class="input"
+        name="noSaleReason"
+        maxlength="200"
+        data-testid="no-sale-reason"
+        [value]="noSaleReason()"
+        (input)="noSaleReason.set($any($event.target).value)"
+      />
+    </app-field>
+  </form>
+  <ng-container footer>
+    <button class="btn" type="button" (click)="noSaleOpen.set(false)">
+      {{ 'pos.cancel' | t }}
+    </button>
+    <button
+      class="btn primary"
+      type="button"
+      data-testid="no-sale-save"
+      [disabled]="noSaleBusy()"
+      (click)="recordNoSale()"
+    >
+      {{ 'pos.noSale.record' | t }}
+    </button>
+  </ng-container>
+</app-modal>
 
 <app-modal [open]="parkedOpen()" [title]="'pos.parkedSales' | t" (closed)="closeParked()">
   @if (parkedList().length) {

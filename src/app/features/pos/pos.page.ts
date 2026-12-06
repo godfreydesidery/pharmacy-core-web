@@ -1131,6 +1131,10 @@ export default class PosPage {
     this.parked().filter((p) => p.id !== this.cartId()),
   );
   protected readonly parkedOpen = signal(false);
+  /** The "No sale" dialog: the drawer opened without a sale, with an optional reason (web#77). */
+  protected readonly noSaleOpen = signal(false);
+  protected readonly noSaleReason = signal('');
+  protected readonly noSaleBusy = signal(false);
   /**
    * Shared counter PCs (WEB-5): parked sales last until the end of the pharmacy's business day;
    * otherwise 12 hours. Read again when the setting or the time zone arrives.
@@ -1461,6 +1465,45 @@ export default class PosPage {
       .catch(() => undefined);
   }
 
+  /** Opens the "No sale" dialog (button or F8). */
+  protected openNoSale(): void {
+    if (this.locked()) {
+      this.showPending();
+      return;
+    }
+    this.noSaleReason.set('');
+    this.noSaleOpen.set(true);
+  }
+
+  /**
+   * Records a no-sale drawer opening (web#77): POST /till-events NO_SALE, with the reason when one
+   * is given (the API takes up to 200 characters, none required, no approval). Unlike the other
+   * till events this one is the cashier's own act, so it is confirmed or its refusal shown (an
+   * open shift is asked for by the interceptor when the pharmacy requires one).
+   */
+  protected async recordNoSale(): Promise<void> {
+    if (this.noSaleBusy() || !this.session.branch()) {
+      return;
+    }
+    this.noSaleBusy.set(true);
+    try {
+      const reason = this.noSaleReason().trim().slice(0, 200);
+      await this.api.post('/till-events', {
+        kind: 'NO_SALE',
+        lines: 0,
+        value: 0,
+        reason: reason || null,
+      });
+      this.noSaleOpen.set(false);
+      this.toasts.success(this.translations.t('pos.noSale.recorded'));
+      this.focusSearch();
+    } catch {
+      // The interceptor showed why; the dialog stays open to try again or cancel.
+    } finally {
+      this.noSaleBusy.set(false);
+    }
+  }
+
   /** A new sale: what is on screen is parked, not lost. */
   protected newSale(): void {
     if (this.locked()) {
@@ -1505,12 +1548,13 @@ export default class PosPage {
       !!this.receipt() ||
       !!this.serialFor() ||
       this.parkedOpen() ||
+      this.noSaleOpen() ||
       this.newCustomerOpen() ||
       !!this.confirm.current()
     );
   }
 
-  /** F2 search, F4 park, F9 complete the sale. */
+  /** F2 search, F4 park, F8 no sale, F9 complete the sale. */
   protected shortcut(event: KeyboardEvent): void {
     if (!this.session.branch() || this.modalOpen()) {
       return;
@@ -1521,6 +1565,9 @@ export default class PosPage {
     } else if (event.key === 'F4') {
       event.preventDefault();
       this.parkSale();
+    } else if (event.key === 'F8') {
+      event.preventDefault();
+      this.openNoSale();
     } else if (event.key === 'F9') {
       event.preventDefault();
       void (this.locked() ? this.checkAgain() : this.checkout());

@@ -917,5 +917,35 @@ describe('POS page', () => {
       expect(page.parkedList()).toEqual([]);
       expect(tillEvents().map((e) => e.kind)).toEqual(['PARKED_DISCARDED']);
     });
+
+    it('"No sale" records a drawer opening with its reason (web#77)', async () => {
+      api.posts.set('/till-events', () => Promise.resolve({}));
+      const success = vi.spyOn(toasts, 'success');
+      element('[data-testid="no-sale"]')!.click();
+      await settle();
+      const reason = element('[data-testid="no-sale-reason"]') as HTMLInputElement;
+      reason.value = '  Change for till 2 ';
+      reason.dispatchEvent(new Event('input'));
+      element('[data-testid="no-sale-save"]')!.click();
+      await settle();
+      expect(tillEvents()).toEqual([
+        { kind: 'NO_SALE', lines: 0, value: 0, reason: 'Change for till 2' } as never,
+      ]);
+      expect(element('[data-testid="no-sale-reason"]')).toBeNull();
+      expect(success).toHaveBeenCalledWith('No sale recorded.');
+    });
+
+    it('F8 opens "No sale"; without a reason none is sent; a refusal keeps the dialog', async () => {
+      api.posts.set('/till-events', () => Promise.reject(new ApiError(403, 'forbidden', 'No.')));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8' }));
+      await settle();
+      expect(element('[data-testid="no-sale-reason"]')).toBeTruthy();
+      element('[data-testid="no-sale-save"]')!.click();
+      await settle();
+      expect(tillEvents()).toEqual([
+        { kind: 'NO_SALE', lines: 0, value: 0, reason: null } as never,
+      ]);
+      expect(element('[data-testid="no-sale-reason"]')).toBeTruthy();
+    });
   });
 });
