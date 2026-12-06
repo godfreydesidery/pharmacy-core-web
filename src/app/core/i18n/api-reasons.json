@@ -195,6 +195,11 @@
     "cash_refund_method_not_allowed": [
       "method"
     ],
+    "cash_refund_method_not_needed": [
+      "available",
+      "cashRefund",
+      "method"
+    ],
     "category_cycle": [],
     "category_not_found": [],
     "category_too_deep": [],
@@ -612,6 +617,7 @@
       "shiftUid"
     ],
     "refund_method_not_allowed": [],
+    "refund_reference_required": [],
     "remittance_exceeds_due": [
       "amount",
       "claim",

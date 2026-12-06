@@ -10,9 +10,11 @@ import {
   Sale,
   SellableProduct,
   Settings,
+  TillPlans,
 } from '../../core/api/models';
 import { isoDay } from '../../core/format/format';
 import { SettingsStore } from '../../core/format/settings.store';
+import { Translations } from '../../core/i18n/translations.store';
 import { LeaveGuard } from '../../core/session/leave-guard';
 import { SessionStore } from '../../core/session/session.store';
 import { ConfirmService } from '../../core/ui/confirm';
@@ -946,6 +948,68 @@ describe('POS page', () => {
         { kind: 'NO_SALE', lines: 0, value: 0, reason: null } as never,
       ]);
       expect(element('[data-testid="no-sale-reason"]')).toBeTruthy();
+    });
+  });
+
+  describe('the pricing plan picker (plans that price no sale today)', () => {
+    function plan(uid: string | null, name: string, extra: object = {}): TillPlans['plans'][0] {
+      return {
+        uid,
+        name,
+        rulePercent: 0,
+        customerType: null,
+        customerUid: null,
+        customerName: null,
+        payerUid: null,
+        payerName: null,
+        ...extra,
+      };
+    }
+
+    beforeEach(async () => {
+      api.gets.set('/pos/price-plans', () =>
+        Promise.resolve({
+          defaultPlan: plan(null, 'Normal Sale'),
+          canChange: true,
+          plans: [
+            plan(null, 'Normal Sale', { available: true, unavailableReason: null }),
+            plan('pl-held', 'Wholesale', { available: false, unavailableReason: 'HELD' }),
+            plan('pl-start', 'Hospital', { available: false, unavailableReason: 'STARTING' }),
+            plan('pl-ok', 'Staff', { available: true, unavailableReason: null }),
+            plan('pl-old', 'Clinic'),
+          ],
+        } satisfies TillPlans),
+      );
+      fixture.destroy();
+      await open();
+    });
+
+    function option(uid: string): HTMLOptionElement {
+      return element(`[data-testid="pos-price-plan"] option[value="${uid}"]`) as HTMLOptionElement;
+    }
+
+    it('lists a held or starting plan disabled, with why; others stay pickable', () => {
+      expect(option('pl-held').disabled).toBe(true);
+      expect(option('pl-held').textContent).toContain('Wholesale');
+      expect(option('pl-held').textContent).toContain('(Held for approval)');
+      expect(option('pl-start').disabled).toBe(true);
+      expect(option('pl-start').textContent).toContain('(Starts after check)');
+      expect(option('pl-ok').disabled).toBe(false);
+      expect(option('pl-ok').textContent?.trim()).toBe('Staff');
+      expect(option('NORMAL').disabled).toBe(false);
+      // An older API without the flag: pickable as before.
+      expect(option('pl-old').disabled).toBe(false);
+      expect(option('pl-old').textContent?.trim()).toBe('Clinic');
+    });
+
+    it('labels them in Swahili', async () => {
+      const translations = TestBed.inject(Translations);
+      translations.use('sw');
+      await translations.load('sw');
+      await settle();
+      expect(option('pl-held').textContent).toContain('(Inasubiri idhini)');
+      expect(option('pl-start').textContent).toContain('(Inaanza baada ya ukaguzi)');
+      translations.use('en');
     });
   });
 });

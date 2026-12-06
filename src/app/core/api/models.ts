@@ -1350,9 +1350,18 @@ export interface PriceChange {
   changedAt: string;
 }
 
+/**
+ * A plan as the till lists it: available false when it prices no sale today, and why (HELD:
+ * waiting for a manager; STARTING: its first day, not yet checked; OUT_OF_DATES).
+ */
+export interface TillPlan extends PricingPlan {
+  available?: boolean;
+  unavailableReason?: 'HELD' | 'STARTING' | 'OUT_OF_DATES' | null;
+}
+
 export interface TillPlans {
   defaultPlan: PricingPlan;
-  plans: PricingPlan[];
+  plans: TillPlan[];
   canChange: boolean;
 }
 

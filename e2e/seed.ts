@@ -33,7 +33,7 @@ export function seed(): Seed {
   };
 }
 
-const PASSWORD = 'E2e#Seed-2026-strong';
+const PASSWORD = 'E2e#Kivuko-2026-strong';
 
 async function call<T>(
   base: string,

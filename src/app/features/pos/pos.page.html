@@ -178,8 +178,12 @@
                     <option
                       [value]="p.uid ?? 'NORMAL'"
                       [selected]="(p.uid ?? 'NORMAL') === planValue()"
+                      [disabled]="p.available === false"
                     >
                       {{ p.uid ? p.name : ('plans.normal' | t) }}
+                      @if (planUnavailable(p); as why) {
+                        ({{ why | t }})
+                      }
                     </option>
                   }
                 </select>
