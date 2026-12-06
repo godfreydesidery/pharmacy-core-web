@@ -3,6 +3,7 @@ import {
   PaymentRequest,
   PricedLine,
   TillMethod,
+  TillPlan,
   TillPlans,
 } from '../../core/api/models';
 import { formatMoney, isoDay, minorUnits, roundHalfUp } from '../../core/format/format';
@@ -433,6 +434,26 @@ export default class PosPage {
     }
     const fallback = this.tillPlans()?.defaultPlan.uid ?? 'NORMAL';
     this.planPick.set(value === fallback ? null : value);
+  }
+
+  /**
+   * The label key for a plan that prices no sale today (held, or on its unchecked first day):
+   * listed but not pickable, since the sale would be charged Normal. Null when it prices sales.
+   */
+  protected planUnavailable(plan: TillPlan): string | null {
+    if (plan.available !== false) {
+      return null;
+    }
+    switch (plan.unavailableReason) {
+      case 'HELD':
+        return 'pos.planHeld';
+      case 'STARTING':
+        return 'pos.planStarting';
+      case 'OUT_OF_DATES':
+        return 'pos.planOutOfDates';
+      default:
+        return null;
+    }
   }
 
   /** A line the chosen plan has no price for: the sale will be refused. */
