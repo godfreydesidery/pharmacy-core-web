@@ -191,6 +191,9 @@
     "cannot_change_self": [],
     "cannot_deactivate_self": [],
     "cannot_resend": [],
+    "cash_refund_method_not_allowed": [
+      "method"
+    ],
     "category_cycle": [],
     "category_not_found": [],
     "category_too_deep": [],
@@ -594,6 +597,13 @@
       "notBefore"
     ],
     "refund_currency_not_tendered": [],
+    "refund_exceeds_drawer": [
+      "alternatives",
+      "available",
+      "cashRefund",
+      "cashierName",
+      "shiftUid"
+    ],
     "refund_method_not_allowed": [],
     "remittance_exceeds_due": [
       "amount",
@@ -677,6 +687,7 @@
     "subscription_not_found": [],
     "supplier_mismatch": [],
     "supplier_not_found": [],
+    "supplier_reference_required": [],
     "supplier_required": [],
     "supplier_return_needs_receipt": [],
     "supplier_return_not_found": [],

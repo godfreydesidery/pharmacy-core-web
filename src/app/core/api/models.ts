@@ -899,7 +899,7 @@ export interface SaleReturn {
   reason: string;
   refundMethod: PaymentMethod;
   /** How the refund went back: the way the sale was paid, one share per method. */
-  refunds?: { method: PaymentMethod; amount: number; reference: string | null }[];
+  refunds?: SaleRefund[];
   /** The base value booked at the sale. */
   refundTotal: number;
   /** A refund paid back in a foreign currency the sale was tendered in; null for the base. */
@@ -915,7 +915,30 @@ export interface SaleReturn {
   /** Its credit note's status (null: the sale had no fiscal receipt) and number. */
   fiscalStatus?: FiscalStatus | null;
   fiscalReference?: string | null;
+  /**
+   * The full code of the voucher issued for the refund's cash share (`cashRefundMethod` VOUCHER,
+   * api#144): only in the answer to the return, for the cashier to hand over; null elsewhere.
+   */
+  voucherCode?: string | null;
 }
+
+/**
+ * One share of a return's refund (api#144, api#148). `reference` names the voucher credited,
+ * masked to its last four characters. `insteadOf` is CASH when the cash share went back by
+ * `method` because the drawer could not pay it. `originalReference` (masked too), when the API
+ * sends it, is the lost voucher the share was owed to when the money went onto its replacement.
+ */
+export interface SaleRefund {
+  method: PaymentMethod;
+  amount: number;
+  reference: string | null;
+  insteadOf?: PaymentMethod | null;
+  originalReference?: string | null;
+}
+
+/** How a refund's cash share may go back when the drawer cannot pay it (api#144). */
+export const CASH_REFUND_ALTERNATIVES = ['MOBILE_MONEY', 'VOUCHER', 'ACCOUNT_CREDIT'] as const;
+export type CashRefundMethod = (typeof CASH_REFUND_ALTERNATIVES)[number];
 
 export interface SaleReturnLine {
   /** The return line's own uid (to release what is held). */

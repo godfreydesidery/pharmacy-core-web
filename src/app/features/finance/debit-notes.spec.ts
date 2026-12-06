@@ -226,4 +226,49 @@ describe('Debit notes (web#76)', () => {
       body: { netAmount: 10000, vatAmount: 1800, supplierReference: 'DN-78', reason: 'Transport' },
     });
   });
+
+  it("requires the supplier's reference, and shows supplier_reference_required on it", async () => {
+    section('supplier-debit-notes')
+      .querySelector<HTMLButtonElement>('[data-testid="debit-note-open"]')!
+      .click();
+    await settle();
+    const reference = () => Array.from(el().querySelectorAll('.modal app-field'))[2];
+    expect(reference().querySelector('.req')).not.toBeNull();
+
+    type('debit-note-net', '10000');
+    type('debit-note-reason', 'Transport');
+    save().click();
+    await settle();
+    expect(api.posts).toEqual([]);
+    expect(reference().textContent).toContain('Required');
+
+    // Spaces only are no reference either.
+    type('debit-note-reference', '   ');
+    save().click();
+    await settle();
+    expect(api.posts).toEqual([]);
+    expect(reference().textContent).toContain('Required');
+
+    // The API's refusal (an older form, another client) lands on the same field.
+    type('debit-note-reference', 'DN-90');
+    api.refusal = new ApiError(
+      422,
+      'supplier_reference_required',
+      "Enter the supplier's reference: the number on their debit note.",
+      'supplierReference',
+    );
+    save().click();
+    await settle();
+    expect(reference().textContent).toContain("Enter the supplier's reference");
+    expect(el().querySelector('[data-testid="debit-note-problem"]')).toBeNull();
+
+    api.refusal = null;
+    type('debit-note-reference', ' DN-90 ');
+    save().click();
+    await settle();
+    expect(api.posts.at(-1)).toEqual({
+      path: '/goods-receipts/g1/debit-notes',
+      body: { netAmount: 10000, vatAmount: null, supplierReference: 'DN-90', reason: 'Transport' },
+    });
+  });
 });

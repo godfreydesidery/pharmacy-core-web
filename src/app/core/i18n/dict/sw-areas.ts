@@ -47,6 +47,7 @@ import { ACCT_SW } from './acct.sw';
 import { LOGINS_SW } from './logins.sw';
 import { SECURITY2_SW } from './security2.sw';
 import { SALES_SW } from './sales.sw';
+import { REFUNDS_SW } from './refunds.sw';
 import { SHELL_SW } from './shell.sw';
 import { UI_SW } from './ui.sw';
 import { STATE_SW } from './state.sw';
@@ -73,6 +74,7 @@ export const SW_AREAS: Readonly<Record<string, string>> = {
   ...ADMIN2_SW,
   ...POS_SW,
   ...SALES_SW,
+  ...REFUNDS_SW,
   ...INVENTORY_SW,
   ...PURCHASING_SW,
   ...CATALOGUE_SW,
