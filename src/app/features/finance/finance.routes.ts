@@ -25,6 +25,11 @@ export default [
     loadComponent: () => import('./period-lock.page'),
   },
   {
+    path: 'money-transfers',
+    title: 'Move money',
+    loadComponent: () => import('./money-transfers.page'),
+  },
+  {
     path: 'supplier-payments',
     title: 'Supplier payments',
     loadComponent: () => import('./supplier-payments.page'),
