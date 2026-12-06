@@ -39,7 +39,7 @@ export class StatusBadgeComponent {
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="card stat">
+    <div class="card stat" [class.loading]="loading()" [attr.aria-hidden]="loading() || null">
       <div class="bubble" [class]="'bubble tone-' + tone()">
         <app-icon [name]="icon()" [size]="22" />
       </div>
@@ -70,6 +70,11 @@ export class StatComponent {
   readonly hint = input<string | null>(null);
   /** A rise is bad, such as for expenses. */
   readonly inverse = input(false);
+  /**
+   * A placeholder while the figure loads: the same lines as the loaded tile (so it keeps the
+   * loaded height, wrapped caption included), shown as shimmering bars (QA-PERF-1b).
+   */
+  readonly loading = input(false);
   protected readonly abs = computed(() => Math.abs(this.change() ?? 0).toFixed(1));
 }
 

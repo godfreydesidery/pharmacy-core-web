@@ -607,6 +607,27 @@ fieldset.consent legend {
   color: var(--muted);
   font-size: 12px;
 }
+/* A tile still loading: its lines keep their room, as shimmering bars without text. */
+.stat.loading .bubble,
+.stat.loading small,
+.stat.loading .value,
+.stat.loading .delta {
+  color: transparent;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-hover), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+.stat.loading .bubble {
+  border-radius: 50%;
+}
+.stat.loading .bubble app-icon,
+.stat.loading .delta span {
+  visibility: hidden;
+}
+.stat.loading .delta {
+  display: table;
+}
 .stat .value {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -854,6 +875,18 @@ fieldset.consent legend {
 }
 .skeleton {
   height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-hover), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+/* A loading page drawn with the loaded page's own pieces (the dashboard's donuts and legends):
+   the same lines and heights, with the text hidden and the lines shimmering (QA-PERF-1b). */
+.skeleton-mirror svg text {
+  fill: transparent;
+}
+.skeleton-mirror .legend li {
+  color: transparent;
   border-radius: 6px;
   background: linear-gradient(90deg, var(--surface-2), var(--surface-hover), var(--surface-2));
   background-size: 200% 100%;
