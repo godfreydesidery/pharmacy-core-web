@@ -181,6 +181,10 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.invalid_text': 'A text holds a character that cannot be saved. Remove it and try again.',
   'errors.missing_part': 'A file or part of the form was not sent. Choose it and try again.',
   'errors.not_acceptable': 'The answer could not be sent in the form asked for.',
+  'errors.output_cost_below_minor_unit':
+    'This would make each unit worth less than the smallest coin. Make fewer units from this stock.',
+  'errors.output_cost_not_exact':
+    'That batch already holds stock at another cost, and the two cannot be averaged to the cent. Give another batch number, or none.',
   'errors.unsupported_media_type': 'The request could not be read.',
   'errors.invalid_cursor': 'The list has changed; reload it.',
   'errors.invalid_limit': 'Show between 1 and 100 rows.',

@@ -168,10 +168,21 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       const reference = (error.extras['reference'] as string | undefined) ?? null;
       // Asked for the branch the request named (or none): the API binds an approval to it.
       const branchUid = attempt.headers.get('X-Branch-Id');
+      // What it covers, when the API lists it (several medicines at once, QA-IMP-2).
+      const items = Array.isArray(error.extras['items'])
+        ? (error.extras['items'] as unknown[]).map(String)
+        : null;
       return from(
-        injector
-          .get(ManagerApprovalService)
-          .ask({ action, amount, selfApproval, reference, branchUid }),
+        injector.get(ManagerApprovalService).ask({
+          action,
+          amount,
+          selfApproval,
+          reference,
+          branchUid,
+          ...(items?.length
+            ? { items, itemCount: Number(error.extras['itemCount'] ?? items.length) }
+            : {}),
+        }),
       ).pipe(
         switchMap((token) => {
           if (!token) {

@@ -175,6 +175,10 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.invalid_text': 'Maandishi yana herufi isiyoweza kuhifadhiwa. Iondoe kisha ujaribu tena.',
   'errors.missing_part': 'Faili au sehemu ya fomu haikutumwa. Ichague kisha ujaribu tena.',
   'errors.not_acceptable': 'Jibu halikuweza kutumwa kwa namna iliyoombwa.',
+  'errors.output_cost_below_minor_unit':
+    'Hii ingefanya kila kipande kiwe na thamani chini ya sarafu ndogo kabisa. Tengeneza vipande vichache zaidi kutoka akiba hii.',
+  'errors.output_cost_not_exact':
+    'Bechi hiyo tayari ina akiba kwa gharama nyingine, na hazilingani hadi senti. Weka namba nyingine ya bechi, au usiweke.',
   'errors.unsupported_media_type': 'Ombi halikuweza kusomeka.',
   'errors.invalid_cursor': 'Orodha imebadilika; ipakie upya.',
   'errors.invalid_limit': 'Onyesha safu kati ya 1 na 100.',

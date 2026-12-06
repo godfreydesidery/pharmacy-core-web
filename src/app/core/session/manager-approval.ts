@@ -42,7 +42,17 @@ export interface ApprovalRequest {
    * tenant-wide save (price lists, promotions) gets a tenant-wide approval, not the screen's branch.
    */
   branchUid?: string | null;
+  /**
+   * What the approval covers, in words a manager reads, when it covers several things (an import's
+   * medicines and their changes, QA-IMP-2): such as `Morphine 10mg (P00003): CONTROLLED → OTC`. At
+   * most 50; `itemCount` counts them all.
+   */
+  items?: string[] | null;
+  itemCount?: number | null;
 }
+
+/** The most items the dialog lists; the rest are counted. */
+export const ITEMS_SHOWN = 10;
 
 /** Actions whose amount is a percent off, not money. */
 const PERCENT_ACTIONS = new Set(['DEEP_DISCOUNT', 'DEEP_PROMOTION']);
@@ -158,9 +168,31 @@ export class ManagerApprovalService {
             }
           </p>
           @if (amountLabel(); as amount) {
-            <p class="amount">
+            <p class="amount" data-testid="approval-amount">
               {{ 'approval.amount' | t }}: <b>{{ amount }}</b>
             </p>
+          }
+          @if (shownItems().length || open.request.reference) {
+            <div class="what" data-testid="approval-what">
+              <span class="what-label">{{ 'approval.what' | t }}</span>
+              @if (shownItems().length) {
+                <ul data-testid="approval-items">
+                  @for (item of shownItems(); track $index) {
+                    <li>{{ item }}</li>
+                  }
+                  @if (moreItems() > 0) {
+                    <li class="more">{{ 'approval.more' | t: { count: moreItems() } }}</li>
+                  }
+                </ul>
+                @if (open.request.reference) {
+                  <span class="reference" data-testid="approval-reference">
+                    {{ 'approval.reference' | t }}: {{ open.request.reference }}
+                  </span>
+                }
+              } @else {
+                <b class="subject" data-testid="approval-reference">{{ open.request.reference }}</b>
+              }
+            </div>
           }
           <div class="field">
             <label for="manager-approval-login">{{ 'approval.login' | t }}</label>
@@ -254,6 +286,39 @@ export class ManagerApprovalService {
     .amount {
       color: var(--text);
     }
+    .what {
+      display: grid;
+      gap: 4px;
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2, rgba(15, 23, 42, 0.04));
+      color: var(--text);
+      font-size: 0.92rem;
+      max-height: 220px;
+      overflow: auto;
+    }
+    .what-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .what ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .what .more {
+      color: var(--muted);
+      list-style: none;
+      margin-left: -18px;
+    }
+    .reference {
+      color: var(--muted);
+      font-size: 0.78rem;
+      word-break: break-all;
+    }
+    .subject {
+      overflow-wrap: anywhere;
+    }
     .hint {
       font-size: 0.85rem;
       margin-bottom: 6px;
@@ -295,6 +360,18 @@ export class ManagerApprovalComponent {
       undefined,
       action.toLowerCase().replace(/_/g, ' '),
     );
+  });
+
+  /** What the approval covers, the first {@link ITEMS_SHOWN} of them. */
+  protected readonly shownItems = computed(() =>
+    (this.service.open()?.request.items ?? []).slice(0, ITEMS_SHOWN),
+  );
+
+  /** How many it covers beyond those listed (the API lists at most 50 and counts them all). */
+  protected readonly moreItems = computed(() => {
+    const request = this.service.open()?.request;
+    const total = Math.max(request?.itemCount ?? 0, request?.items?.length ?? 0);
+    return Math.max(total - this.shownItems().length, 0);
   });
 
   protected readonly amountLabel = computed(() => {

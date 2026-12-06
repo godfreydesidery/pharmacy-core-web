@@ -3,6 +3,9 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
   'approval.title': 'Manager approval',
   'approval.text': 'A manager must approve {{action}}. Ask a manager to sign in here.',
   'approval.amount': 'Amount',
+  'approval.what': 'What is approved',
+  'approval.reference': 'Reference',
+  'approval.more': 'and {{count}} more',
   'approval.login': "Manager's email or sign-in",
   'approval.password': "Manager's password",
   'approval.hint':
