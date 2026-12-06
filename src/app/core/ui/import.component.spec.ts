@@ -373,4 +373,44 @@ describe('ImportComponent names what is approved (QA-UI-5, QA-IMP-2)', () => {
     sent.flush({ success: true, data: report({ saved: true }) });
     await saving;
   });
+
+  it('sends the branch by default (a stock or customer import)', async () => {
+    component['show']();
+    const file = new File(['Code,Price\nP1,1\n'], 'prices.csv', { type: 'text/csv' });
+    const picking = component['picked']({
+      target: { files: [file], value: '' },
+    } as unknown as Event);
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.url.startsWith('/api/v1/products/import/check')),
+    );
+    expect(request.request.headers.get('X-Branch-Id')).toBe('branch-1');
+    request.flush({ success: true, data: report({}) });
+    await picking;
+  });
+
+  it('QA-APPR-4: an import for every branch (products, price lists) names no branch', async () => {
+    fixture.componentRef.setInput('noBranch', true);
+    fixture.detectChanges();
+    component['show']();
+    const file = new File(['Code,Price\nP1,1\n'], 'prices.csv', { type: 'text/csv' });
+    const picking = component['picked']({
+      target: { files: [file], value: '' },
+    } as unknown as Event);
+    const request = await vi.waitFor(() =>
+      http.expectOne((r) => r.url.startsWith('/api/v1/products/import/check')),
+    );
+    expect(request.request.headers.has('X-Branch-Id')).toBe(false);
+    request.flush({ success: true, data: needing(deep) });
+    await picking;
+    fixture.detectChanges();
+    ask.mockResolvedValueOnce('pap_1');
+    const saving = component['save']();
+    const sent = await vi.waitFor(() =>
+      http.expectOne((r) => r.url.startsWith('/api/v1/products/import?') && r.method === 'POST'),
+    );
+    expect(sent.request.headers.has('X-Branch-Id')).toBe(false);
+    expect(sent.request.headers.get('X-Approval')).toBe('pap_1');
+    sent.flush({ success: true, data: report({ saved: true }) });
+    await saving;
+  });
 });

@@ -22,6 +22,7 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
           <app-import
             path="/products/import"
             permission="catalogue.manage"
+            [noBranch]="true"
             title="ui.import.products"
             (imported)="list.reload()"
           />

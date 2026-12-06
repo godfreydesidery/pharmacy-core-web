@@ -278,6 +278,12 @@ export class ImportComponent {
   readonly step2 = input('ui.import.step2');
   /** A small button, for a table row. */
   readonly small = input(false);
+  /**
+   * Records that apply at every branch (products, price lists): the import, its check and its
+   * approvals name no branch, so an approval comes from someone who works at every branch, or the
+   * owner alone may give it (QA-APPR-4, web#93; api#149).
+   */
+  readonly noBranch = input(false);
   /** After rows were saved, so the list can reload. */
   readonly imported = output<ImportReport>();
 
@@ -478,8 +484,12 @@ export class ImportComponent {
       form,
       // Several approvals go in one list header, as for any request that needs two.
       approvals.length
-        ? { silent: true, headers: { 'X-Approval': approvals.join(', ') } }
-        : { silent: true },
+        ? {
+            silent: true,
+            noBranch: this.noBranch(),
+            headers: { 'X-Approval': approvals.join(', ') },
+          }
+        : { silent: true, noBranch: this.noBranch() },
     );
   }
 }
