@@ -535,6 +535,10 @@
       "paid",
       "total"
     ],
+    "pending_rate_not_found": [],
+    "pending_rate_settled": [
+      "outcome"
+    ],
     "period_locked": [],
     "period_too_long": [
       "maxDays"

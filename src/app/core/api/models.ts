@@ -1021,6 +1021,28 @@ export interface LatestRate {
   stale: boolean;
 }
 
+/**
+ * A provider rate the automatic refresh held because it is more than the allowed change (20%) from
+ * the rate in use (owner's decision of 6 Dec 2026, api#151): 1 `base` = `rate` `quote`, not used
+ * until a manager accepts it. `previousRate` was in use when it arrived; `changePercent` is always
+ * positive.
+ */
+export interface PendingRate {
+  uid: Uid;
+  base: string;
+  quote: string;
+  rate: number;
+  previousRate: number;
+  changePercent: number;
+  maxChangePercent: number;
+  source: string;
+  arrivedOn: IsoDate;
+  arrivedAt: IsoDateTime;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CLEARED' | 'REPLACED';
+  decidedAt: IsoDateTime | null;
+  decidedBy: string | null;
+}
+
 export interface SupplierPayment {
   uid: Uid;
   number: string;
