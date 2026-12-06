@@ -65,6 +65,7 @@
     "invalid_kind",
     "invalid_limit",
     "invalid_look",
+    "invalid_money_account",
     "invalid_order",
     "invalid_payment_method",
     "invalid_permissions",
@@ -191,6 +192,9 @@
     "cannot_change_self": [],
     "cannot_deactivate_self": [],
     "cannot_resend": [],
+    "cash_refund_method_not_allowed": [
+      "method"
+    ],
     "category_cycle": [],
     "category_not_found": [],
     "category_too_deep": [],
@@ -374,6 +378,7 @@
     "invalid_lock_date": [],
     "invalid_login": [],
     "invalid_look": [],
+    "invalid_money_account": [],
     "invalid_month": [],
     "invalid_name": [],
     "invalid_order": [],
@@ -535,6 +540,10 @@
       "paid",
       "total"
     ],
+    "pending_rate_not_found": [],
+    "pending_rate_settled": [
+      "outcome"
+    ],
     "period_locked": [],
     "period_too_long": [
       "maxDays"
@@ -565,6 +574,7 @@
     "price_list_target": [],
     "price_plan_not_allowed": [],
     "price_plan_not_found": [],
+    "price_plan_not_held": [],
     "prices_busy": [],
     "product_inactive": [
       "product"
@@ -594,6 +604,13 @@
       "notBefore"
     ],
     "refund_currency_not_tendered": [],
+    "refund_exceeds_drawer": [
+      "alternatives",
+      "available",
+      "cashRefund",
+      "cashierName",
+      "shiftUid"
+    ],
     "refund_method_not_allowed": [],
     "remittance_exceeds_due": [
       "amount",
@@ -633,6 +650,7 @@
     "same_branch": [],
     "same_currency": [],
     "same_email": [],
+    "same_money_account": [],
     "same_password": [],
     "same_product": [],
     "schedule_downgrade": [],
@@ -677,6 +695,7 @@
     "subscription_not_found": [],
     "supplier_mismatch": [],
     "supplier_not_found": [],
+    "supplier_reference_required": [],
     "supplier_required": [],
     "supplier_return_needs_receipt": [],
     "supplier_return_not_found": [],
@@ -699,6 +718,7 @@
     ],
     "tracking_mode_locked": [],
     "transfer_not_found": [],
+    "transfer_reference_required": [],
     "two_factor_already_enabled": [],
     "two_factor_needed_first": [],
     "two_factor_not_enabled": [],

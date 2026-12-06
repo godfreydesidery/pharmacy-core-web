@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ApiError } from '../../core/api/api-error';
 import { Api } from '../../core/api/api.service';
 import {
@@ -18,13 +18,19 @@ import { SHARED } from '../../core/shared';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 
+/** Spaces only are no answer: `required` with the API's trim. */
+export function notBlank(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  return typeof value === 'string' && value.length > 0 && !value.trim() ? { required: true } : null;
+}
+
 /** The most VAT a supplier's debit note may carry, in percent of its net (Checks.MAX_VAT_RATE_PERCENT). */
 export const MAX_VAT_RATE_PERCENT = 25;
 
 /**
  * Puts a debit note's refusal where it belongs: on the field it names (the amount for
  * `credit_limit_exceeded` and `invalid_amount_precision`, the VAT for `invalid_vat_amount`, the
- * supplier's reference for `duplicate_debit_note`), else as the dialog's notice
+ * supplier's reference for `supplier_reference_required` and `duplicate_debit_note`), else as the dialog's notice
  * (`debit_note_on_returned_sale`, `account_on_hold`, an approval not given). Returns the notice.
  */
 export function debitNoteProblem(
@@ -274,8 +280,9 @@ export class SaleDebitNotesComponent {
 /**
  * A goods receipt's supplier debit notes (web#76): a supplier's extra charge after the invoice,
  * raising what is owed for the receipt with its input VAT. The VAT is at most 25% of the net
- * (`invalid_vat_amount`), and a supplier's reference may be on one note only
- * (`duplicate_debit_note`).
+ * (`invalid_vat_amount`). The supplier's reference is required (`supplier_reference_required`,
+ * owner's decision of 6 Dec 2026) and may be on one note only (`duplicate_debit_note`); both
+ * refusals show on that field.
  */
 @Component({
   selector: 'app-supplier-debit-notes',
@@ -366,6 +373,7 @@ export class SaleDebitNotesComponent {
             [label]="'debitNote.supplierReference' | t"
             [hint]="'debitNote.supplierReferenceHint' | t"
             [error]="err('supplierReference')"
+            [required]="true"
           >
             <input
               class="input mono"
@@ -426,7 +434,9 @@ export class SupplierDebitNotesComponent {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     netAmount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     vatAmount: [null as number | null, [Validators.min(0)]],
-    supplierReference: ['', [Validators.maxLength(64)]],
+    // Required (owner's decision of 6 Dec 2026): the number on the supplier's own debit note, so
+    // each supplier document is recorded once. Blank is refused: supplier_reference_required.
+    supplierReference: ['', [Validators.required, notBlank, Validators.maxLength(64)]],
     reason: ['', [Validators.required, Validators.maxLength(500)]],
   });
   private readonly net = signal(0);
@@ -480,7 +490,7 @@ export class SupplierDebitNotesComponent {
         {
           netAmount: Number(v.netAmount),
           vatAmount: v.vatAmount === null || `${v.vatAmount}` === '' ? null : Number(v.vatAmount),
-          supplierReference: v.supplierReference.trim() || null,
+          supplierReference: v.supplierReference.trim(),
           reason: v.reason.trim(),
         },
         { silent: true, noBranch: true },

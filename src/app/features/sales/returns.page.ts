@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Api } from '../../core/api/api.service';
-import { SaleReturn, SaleReturnLine } from '../../core/api/models';
+import { SaleRefund, SaleReturn, SaleReturnLine } from '../../core/api/models';
 import { loaded, pagedList } from '../../core/data/data';
 import { Translations } from '../../core/i18n/translations.store';
 import { ConfirmService } from '../../core/ui/confirm';
@@ -8,6 +8,7 @@ import { ToastService } from '../../core/ui/toast.service';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
+import { refundWay } from './refund-way';
 
 @Component({
   selector: 'app-sale-returns',
@@ -120,7 +121,22 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
                     </td>
                     <td>{{ items(r) }}</td>
                     <td>{{ r.reason }}</td>
-                    <td>{{ r.refundMethod | label }}</td>
+                    <td data-testid="return-refunds">
+                      <!-- How it went back, share by share (api#144: a cash part paid another way;
+                           api#148: the voucher actually credited). Codes stay masked. -->
+                      @if (r.refunds?.length) {
+                        @for (x of r.refunds; track $index) {
+                          <div [class.refund-share]="r.refunds!.length > 1">
+                            {{ way(x) }}
+                            @if (r.refunds!.length > 1) {
+                              <span class="muted small">{{ x.amount | money }}</span>
+                            }
+                          </div>
+                        }
+                      } @else {
+                        {{ r.refundMethod | label }}
+                      }
+                    </td>
                     <td class="right">
                       <span class="strong">{{ r.refundTotal | money }}</span>
                       @if (r.refundCurrency) {
@@ -163,6 +179,12 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
     }
     .fx-gain {
       color: var(--green);
+    }
+    .refund-share {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      white-space: nowrap;
     }
   `,
 })
@@ -210,6 +232,11 @@ export default class ReturnsPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** "Mobile money (instead of cash)", "Voucher ••••7K2Q (replaced ••••AB12)". */
+  protected way(refund: SaleRefund): string {
+    return refundWay(refund, (key, params, fallback) => this.translations.t(key, params, fallback));
   }
 
   protected items(r: SaleReturn): string {

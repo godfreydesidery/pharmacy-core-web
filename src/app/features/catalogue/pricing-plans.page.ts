@@ -139,6 +139,11 @@ const PLAN_FILTER = {
                 ><app-icon [name]="iconOf(c)" [size]="18"
               /></span>
               <b>{{ c.uid ? c.name : ('plans.normal' | t) }}</b>
+              @if (c.heldAt) {
+                <span class="badge amber" data-testid="plan-card-held">{{
+                  'plans.heldShort' | t
+                }}</span>
+              }
               @if (!c.active) {
                 <span class="sr-only">{{ 'pricing.plansInactive' | t }}</span>
               }
@@ -196,9 +201,27 @@ const PLAN_FILTER = {
                   </button>
                 }
               </p>
+              @if (c.uid && c.heldAt) {
+                <p class="held-note" role="status" data-testid="plan-held">
+                  <span class="badge amber">{{ 'plans.held' | t }}</span>
+                  <span>{{ c.heldReason }}</span>
+                  <small class="muted">{{ 'plans.heldHint' | t }}</small>
+                </p>
+              }
             </div>
             @if (canEdit()) {
               <div class="actions wrap">
+                @if (c.uid && c.heldAt) {
+                  <button
+                    class="btn primary"
+                    type="button"
+                    data-testid="plan-release"
+                    [disabled]="busy()"
+                    (click)="release(c)"
+                  >
+                    <app-icon name="check" [size]="16" /> {{ 'plans.release' | t }}
+                  </button>
+                }
                 @if (c.uid) {
                   <button
                     class="btn primary"
@@ -861,6 +884,16 @@ const PLAN_FILTER = {
       border-style: dashed;
       color: var(--primary);
     }
+    .held-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0 0;
+    }
+    .held-note small {
+      flex-basis: 100%;
+    }
     .plan-head {
       display: flex;
       flex-wrap: wrap;
@@ -1079,6 +1112,7 @@ export default class PricingPlansPage {
       : this.translations.t('plans.default');
     const parts = [this.audience(c), rule, this.translations.t('plans.count', { count: c.priced })];
     if (!c.active) parts.push(this.translations.t('pricing.plansInactive'));
+    if (c.heldAt) parts.push(`${this.translations.t('plans.held')}: ${c.heldReason ?? ''}`);
     return parts.join(' · ');
   }
 
@@ -1382,6 +1416,22 @@ export default class PricingPlansPage {
     this.draft.set(null);
     this.toasts.success(this.translations.t(d.active ? 'plans.activated' : 'plans.deactivated'));
     await this.cards.reload();
+  }
+
+  /**
+   * Releases a plan held on its start date (api#151). Its deep prices need a manager's approval:
+   * the server asks (403 approval_required) and the approval dialog takes it from there.
+   */
+  protected async release(c: PlanCard): Promise<void> {
+    if (!c.uid) return;
+    this.busy.set(true);
+    try {
+      await this.api.post<PriceList>(`/pricing-plans/${c.uid}/release`, null, { noBranch: true });
+      this.toasts.success(this.translations.t('plans.released', { name: c.name }));
+      await this.refresh();
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   // ---------------------------------------------------------------- history, bulk

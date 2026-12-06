@@ -8,12 +8,13 @@ import {
 } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Api } from '../../core/api/api.service';
-import { ExchangeRate, LatestRate } from '../../core/api/models';
+import { ExchangeRate, LatestRate, PendingRate } from '../../core/api/models';
 import { pagedList } from '../../core/data/data';
-import { isoDay } from '../../core/format/format';
+import { formatDateTime, formatNumber, isoDay } from '../../core/format/format';
 import { SettingsStore } from '../../core/format/settings.store';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
+import { ConfirmService } from '../../core/ui/confirm';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 import { Translations } from '../../core/i18n/translations.store';
@@ -59,6 +60,73 @@ interface RateCard {
           }
         </div>
       </div>
+
+      @if (pending().length) {
+        <div class="card card-pad mb fx-held" data-testid="fx-held">
+          <h3 class="fx-held-title">
+            <app-icon name="alert" [size]="16" /> {{ 'fxHold.title' | t }}
+          </h3>
+          <p class="hint">
+            {{ 'fxHold.intro' | t: { max: pending()[0].maxChangePercent } }}
+            @if (!canDecide()) {
+              {{ 'fxHold.managerOnly' | t }}
+            }
+          </p>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'finance.pair' | t }}</th>
+                  <th class="right">{{ 'fxHold.inUse' | t }}</th>
+                  <th class="right">{{ 'fxHold.new' | t }}</th>
+                  <th class="right">{{ 'fxHold.change' | t }}</th>
+                  <th>{{ 'fxHold.arrived' | t }}</th>
+                  <th>{{ 'fxHold.source' | t }}</th>
+                  @if (canDecide()) {
+                    <th></th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of pending(); track p.uid) {
+                  <tr [attr.data-testid]="'fx-held-' + p.uid">
+                    <td class="mono strong">{{ p.base }}/{{ p.quote }}</td>
+                    <td class="right mono">{{ p.previousRate | num }}</td>
+                    <td class="right mono strong">{{ p.rate | num }}</td>
+                    <td class="right mono">
+                      <span class="badge amber">{{ signedChange(p) }}</span>
+                    </td>
+                    <td class="muted">{{ p.arrivedAt | when }}</td>
+                    <td>{{ p.source | label }}</td>
+                    @if (canDecide()) {
+                      <td class="right nowrap">
+                        <button
+                          class="btn sm primary"
+                          type="button"
+                          data-testid="fx-held-accept"
+                          [disabled]="deciding() === p.uid"
+                          (click)="accept(p)"
+                        >
+                          {{ 'fxHold.accept' | t }}
+                        </button>
+                        <button
+                          class="btn sm"
+                          type="button"
+                          data-testid="fx-held-reject"
+                          [disabled]="deciding() === p.uid"
+                          (click)="reject(p)"
+                        >
+                          {{ 'fxHold.reject' | t }}
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
 
       @if (foreign().length === 0) {
         <div class="card card-pad mb">
@@ -224,6 +292,22 @@ interface RateCard {
         color: var(--amber, #b45309);
         font-weight: 550;
       }
+      .fx-held {
+        border-color: color-mix(in srgb, var(--amber, #d97706) 45%, var(--border));
+      }
+      .fx-held-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 4px;
+        font-size: 15px;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .nowrap .btn + .btn {
+        margin-left: 6px;
+      }
     `,
   ],
 })
@@ -232,6 +316,7 @@ export default class FxRatesPage {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
+  private readonly confirm = inject(ConfirmService);
   private readonly settings = inject(SettingsStore);
   protected readonly today = isoDay();
   protected readonly base = this.settings.currency;
@@ -248,6 +333,17 @@ export default class FxRatesPage {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly refreshing = signal(false);
+  /**
+   * Rates the automatic refresh held: more than 20% from the rate in use, so not used until a
+   * manager accepts one (owner's decision of 6 Dec 2026, api#151).
+   */
+  protected readonly pending = signal<PendingRate[]>([]);
+  /** The held rate being accepted or rejected. */
+  protected readonly deciding = signal<string | null>(null);
+  /** A manager decides: finance.manage and approvals.grant, as the API asks. */
+  protected readonly canDecide = computed(
+    () => this.session.can('finance.manage') && this.session.can('approvals.grant'),
+  );
   protected readonly form = inject(FormBuilder).nonNullable.group({
     base: [''],
     rate: [0, [Validators.required, Validators.min(0.0000001)]],
@@ -283,6 +379,7 @@ export default class FxRatesPage {
     effect(() => {
       void this.loadCards(this.foreign());
     });
+    void this.loadPending();
     this.form.controls.base.valueChanges.subscribe((v) => this.formBase.set(v));
     this.form.controls.rate.valueChanges.subscribe((v) => this.formRate.set(Number(v) || 0));
   }
@@ -336,15 +433,106 @@ export default class FxRatesPage {
         {},
         { noBranch: true },
       );
-      this.toasts.success(
-        rates.length
-          ? this.translations.t('toast.ratesRefreshed', { count: rates.length })
-          : this.translations.t('toast.noRateProvider'),
-      );
+      const held = await this.loadPending();
+      if (rates.length) {
+        this.toasts.success(this.translations.t('toast.ratesRefreshed', { count: rates.length }));
+      } else if (!held.length) {
+        this.toasts.success(this.translations.t('toast.noRateProvider'));
+      }
+      if (held.length) {
+        this.toasts.warning(this.translations.t('fxHold.heldToast', { count: held.length }));
+      }
       await Promise.all([this.list.reload(), this.loadCards(this.foreign())]);
     } finally {
       this.refreshing.set(false);
     }
+  }
+
+  /** "+25%" or "−25%": the API's change is always positive; the direction is the rates'. */
+  protected signedChange(p: PendingRate): string {
+    return `${p.rate >= p.previousRate ? '+' : '−'}${formatNumber(p.changePercent)}%`;
+  }
+
+  protected async accept(p: PendingRate): Promise<void> {
+    const params = this.params(p);
+    const sure = await this.confirm.ask({
+      icon: 'warning',
+      title: this.translations.t('fxHold.acceptTitle', params),
+      text: this.translations.t('fxHold.acceptText', params),
+      details: this.details(p),
+      confirmText: this.translations.t('fxHold.acceptConfirm'),
+      key: `fx-held-${p.uid}`,
+    });
+    if (sure) {
+      await this.decide(p, 'accept', this.translations.t('fxHold.accepted', params));
+    }
+  }
+
+  protected async reject(p: PendingRate): Promise<void> {
+    const params = this.params(p);
+    const sure = await this.confirm.ask({
+      icon: 'danger',
+      title: this.translations.t('fxHold.rejectTitle', params),
+      text: this.translations.t('fxHold.rejectText', params),
+      details: this.details(p),
+      confirmText: this.translations.t('fxHold.rejectConfirm'),
+      focus: 'cancel',
+      key: `fx-held-${p.uid}`,
+    });
+    if (sure) {
+      await this.decide(p, 'reject', this.translations.t('fxHold.rejected', params));
+    }
+  }
+
+  private async decide(p: PendingRate, action: 'accept' | 'reject', done: string): Promise<void> {
+    this.deciding.set(p.uid);
+    try {
+      await this.api.post(`/fx/rates/pending/${p.uid}/${action}`, {}, { noBranch: true });
+      this.toasts.success(done);
+    } catch {
+      // The API's refusal (already settled, not a manager…) is shown by the interceptor; the
+      // list is reloaded below either way.
+    } finally {
+      this.deciding.set(null);
+      await Promise.all([this.loadPending(), this.list.reload(), this.loadCards(this.foreign())]);
+    }
+  }
+
+  private params(p: PendingRate): Record<string, string> {
+    return {
+      pair: `${p.base}/${p.quote}`,
+      base: p.base,
+      quote: p.quote,
+      rate: formatNumber(p.rate),
+      previous: formatNumber(p.previousRate),
+    };
+  }
+
+  private details(p: PendingRate): { label: string; value: string }[] {
+    const t = (key: string) => this.translations.t(key);
+    return [
+      {
+        label: t('fxHold.inUse'),
+        value: `1 ${p.base} = ${formatNumber(p.previousRate)} ${p.quote}`,
+      },
+      { label: t('fxHold.new'), value: `1 ${p.base} = ${formatNumber(p.rate)} ${p.quote}` },
+      { label: t('fxHold.change'), value: this.signedChange(p) },
+      { label: t('fxHold.arrived'), value: formatDateTime(p.arrivedAt) },
+    ];
+  }
+
+  /** The held rates; none when they cannot be read. */
+  private async loadPending(): Promise<PendingRate[]> {
+    try {
+      const rows = await this.api.get<PendingRate[]>('/fx/rates/pending', undefined, {
+        silent: true,
+        noBranch: true,
+      });
+      this.pending.set(rows ?? []);
+    } catch {
+      this.pending.set([]);
+    }
+    return this.pending();
   }
 
   private async loadCards(codes: string[]): Promise<void> {

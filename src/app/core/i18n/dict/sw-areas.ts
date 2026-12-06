@@ -4,6 +4,8 @@
  */
 import { APPROVALS_SW } from './approvals.sw';
 import { ROUND5_SW } from './round5.sw';
+import { MONEY_SW } from './money.sw';
+import { FXHOLD_SW } from './fxhold.sw';
 import { REVIEW_SW } from './review.sw';
 import { DECISIONS_SW } from './decisions.sw';
 import { A11Y_SW } from './a11y.sw';
@@ -47,6 +49,7 @@ import { ACCT_SW } from './acct.sw';
 import { LOGINS_SW } from './logins.sw';
 import { SECURITY2_SW } from './security2.sw';
 import { SALES_SW } from './sales.sw';
+import { REFUNDS_SW } from './refunds.sw';
 import { SHELL_SW } from './shell.sw';
 import { UI_SW } from './ui.sw';
 import { STATE_SW } from './state.sw';
@@ -54,6 +57,8 @@ import { UX_SW } from './ux.sw';
 
 export const SW_AREAS: Readonly<Record<string, string>> = {
   ...ROUND5_SW,
+  ...MONEY_SW,
+  ...FXHOLD_SW,
   ...DECISIONS_SW,
   ...A11Y_SW,
   ...UX_SW,
@@ -73,6 +78,7 @@ export const SW_AREAS: Readonly<Record<string, string>> = {
   ...ADMIN2_SW,
   ...POS_SW,
   ...SALES_SW,
+  ...REFUNDS_SW,
   ...INVENTORY_SW,
   ...PURCHASING_SW,
   ...CATALOGUE_SW,

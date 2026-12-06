@@ -899,7 +899,7 @@ export interface SaleReturn {
   reason: string;
   refundMethod: PaymentMethod;
   /** How the refund went back: the way the sale was paid, one share per method. */
-  refunds?: { method: PaymentMethod; amount: number; reference: string | null }[];
+  refunds?: SaleRefund[];
   /** The base value booked at the sale. */
   refundTotal: number;
   /** A refund paid back in a foreign currency the sale was tendered in; null for the base. */
@@ -915,7 +915,30 @@ export interface SaleReturn {
   /** Its credit note's status (null: the sale had no fiscal receipt) and number. */
   fiscalStatus?: FiscalStatus | null;
   fiscalReference?: string | null;
+  /**
+   * The full code of the voucher issued for the refund's cash share (`cashRefundMethod` VOUCHER,
+   * api#144): only in the answer to the return, for the cashier to hand over; null elsewhere.
+   */
+  voucherCode?: string | null;
 }
+
+/**
+ * One share of a return's refund (api#144, api#148). `reference` names the voucher credited,
+ * masked to its last four characters. `insteadOf` is CASH when the cash share went back by
+ * `method` because the drawer could not pay it. `originalReference` (masked too), when the API
+ * sends it, is the lost voucher the share was owed to when the money went onto its replacement.
+ */
+export interface SaleRefund {
+  method: PaymentMethod;
+  amount: number;
+  reference: string | null;
+  insteadOf?: PaymentMethod | null;
+  originalReference?: string | null;
+}
+
+/** How a refund's cash share may go back when the drawer cannot pay it (api#144). */
+export const CASH_REFUND_ALTERNATIVES = ['MOBILE_MONEY', 'VOUCHER', 'ACCOUNT_CREDIT'] as const;
+export type CashRefundMethod = (typeof CASH_REFUND_ALTERNATIVES)[number];
 
 export interface SaleReturnLine {
   /** The return line's own uid (to release what is held). */
@@ -964,6 +987,28 @@ export interface Expense {
 }
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+
+/** The pharmacy's own money accounts money is moved between (api#145). */
+export type MoneyAccount = 'CASH' | 'BANK' | 'MOBILE_MONEY';
+
+/** Money moved from one of the pharmacy's money accounts to another, such as takings banked. */
+export interface MoneyTransfer {
+  uid: Uid;
+  /** MTR-000001. */
+  number: string;
+  branchUid: Uid | null;
+  fromAccount: MoneyAccount;
+  /** The account of the chart it came from: 1000, 1010 or 1020. */
+  fromAccountCode: string;
+  toAccount: MoneyAccount;
+  toAccountCode: string;
+  amount: number;
+  transferDate: IsoDate;
+  /** The deposit slip, the transaction code or the reason. */
+  reference: string;
+  createdAt?: IsoDateTime;
+  createdBy?: string | null;
+}
 
 export interface Account {
   code: string;
@@ -1019,6 +1064,28 @@ export interface LatestRate {
   source: string;
   /** Older than 7 days: show a warning. */
   stale: boolean;
+}
+
+/**
+ * A provider rate the automatic refresh held because it is more than the allowed change (20%) from
+ * the rate in use (owner's decision of 6 Dec 2026, api#151): 1 `base` = `rate` `quote`, not used
+ * until a manager accepts it. `previousRate` was in use when it arrived; `changePercent` is always
+ * positive.
+ */
+export interface PendingRate {
+  uid: Uid;
+  base: string;
+  quote: string;
+  rate: number;
+  previousRate: number;
+  changePercent: number;
+  maxChangePercent: number;
+  source: string;
+  arrivedOn: IsoDate;
+  arrivedAt: IsoDateTime;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CLEARED' | 'REPLACED';
+  decidedAt: IsoDateTime | null;
+  decidedBy: string | null;
 }
 
 export interface SupplierPayment {
@@ -1188,6 +1255,13 @@ export interface PriceList {
   payerName?: string | null;
   /** Optimistic concurrency (STD-10): sent back as `If-Match: "<version>"` on a save. */
   version: number;
+  /**
+   * When the plan was held on its start date (api#151): its prices needed a manager's approval
+   * then, and it prices no sale until released. Null: not held.
+   */
+  heldAt?: string | null;
+  /** Why it is held, as the server words it. */
+  heldReason?: string | null;
 }
 
 /** A pricing plan; uid null is Normal Sale. rulePercent null: no rule (blocks). */
@@ -1221,6 +1295,13 @@ export interface PlanCard {
    * (`GET /price-lists/{uid}`) for it before a save.
    */
   version?: number;
+  /**
+   * When the plan was held on its start date (api#151): it prices no sale until a manager
+   * releases it (`POST /pricing-plans/{uid}/release`). Null: not held.
+   */
+  heldAt?: string | null;
+  /** Why it is held, as the server words it. */
+  heldReason?: string | null;
 }
 
 /** One row of a plan's page; price null: not priced in the plan. */

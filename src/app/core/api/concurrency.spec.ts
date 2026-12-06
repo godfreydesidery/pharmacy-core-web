@@ -49,6 +49,8 @@ describe('a save that crossed someone else’s change', () => {
   let toasts: ToastService;
 
   beforeEach(() => {
+    // English, whatever language another spec left in storage: the toast keeps the API's words.
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

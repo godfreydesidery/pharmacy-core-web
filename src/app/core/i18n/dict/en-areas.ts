@@ -6,6 +6,8 @@
  */
 import { APPROVALS_EN } from './approvals.en';
 import { ROUND5_EN } from './round5.en';
+import { MONEY_EN } from './money.en';
+import { FXHOLD_EN } from './fxhold.en';
 import { REVIEW_EN } from './review.en';
 import { DECISIONS_EN } from './decisions.en';
 import { A11Y_EN } from './a11y.en';
@@ -45,6 +47,7 @@ import { PARTNERS_EN } from './partners.en';
 import { POS_EN } from './pos.en';
 import { PURCHASING_EN } from './purchasing.en';
 import { SALES_EN } from './sales.en';
+import { REFUNDS_EN } from './refunds.en';
 import { IDLE_EN } from './idle.en';
 import { ACCT_EN } from './acct.en';
 import { LOGINS_EN } from './logins.en';
@@ -56,6 +59,8 @@ import { UX_EN } from './ux.en';
 
 export const EN_AREAS: Readonly<Record<string, string>> = {
   ...ROUND5_EN,
+  ...MONEY_EN,
+  ...FXHOLD_EN,
   ...DECISIONS_EN,
   ...A11Y_EN,
   ...UX_EN,
@@ -75,6 +80,7 @@ export const EN_AREAS: Readonly<Record<string, string>> = {
   ...ADMIN2_EN,
   ...POS_EN,
   ...SALES_EN,
+  ...REFUNDS_EN,
   ...INVENTORY_EN,
   ...PURCHASING_EN,
   ...CATALOGUE_EN,
