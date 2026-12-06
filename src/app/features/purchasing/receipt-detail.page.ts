@@ -6,10 +6,11 @@ import { GoodsReceipt } from '../../core/api/models';
 import { loaded } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
+import { SupplierDebitNotesComponent } from '../finance/debit-notes';
 
 @Component({
   selector: 'app-receipt-detail',
-  imports: [TranslatePipe, ...SHARED, AttachmentsComponent],
+  imports: [TranslatePipe, ...SHARED, AttachmentsComponent, SupplierDebitNotesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -54,6 +55,16 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
               <dt>{{ 'purchasing.total' | t }}</dt>
               <dd>{{ r.total | money: r.currency }}</dd>
             </div>
+            @if (r.noCostLines) {
+              <div>
+                <dt>{{ 'stock.noCost.label' | t }}</dt>
+                <dd data-testid="receipt-no-cost">
+                  {{
+                    'stock.noCost.lines' | t: { lines: r.noCostLines, units: r.noCostQuantity ?? 0 }
+                  }}
+                </dd>
+              </div>
+            }
             @if (r.vatTotal) {
               <div>
                 <dt>{{ 'vat.onTheInvoice' | t }}</dt>
@@ -86,7 +97,14 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
               <tbody>
                 @for (l of r.lines; track $index) {
                   <tr>
-                    <td class="strong">{{ l.productName }}</td>
+                    <td class="strong">
+                      {{ l.productName }}
+                      @if (l.noCost) {
+                        <span class="badge green" data-testid="no-cost-line">{{
+                          'stock.noCost.label' | t
+                        }}</span>
+                      }
+                    </td>
                     <td class="mono">{{ l.batchNumber }}</td>
                     <td>{{ l.expiryDate | day }}</td>
                     <td class="right">{{ l.quantity }}</td>
@@ -118,6 +136,8 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
             <div class="card-pad muted">{{ 'ui.t.note' | t: { note: r.note } }}</div>
           }
         </div>
+        <!-- The supplier's extra charges on this receipt (web#76). -->
+        <app-supplier-debit-notes [receipt]="r" />
         <app-attachments
           class="block mt"
           ownerType="GOODS_RECEIPT"
