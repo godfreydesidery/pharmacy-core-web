@@ -29,6 +29,9 @@ import { FilesService } from '../../core/files/files.service';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { Translations } from '../../core/i18n/translations.store';
 
+/** The highest VAT rate the API takes, in percent (Checks.MAX_VAT_RATE_PERCENT). */
+const MAX_VAT_RATE = 25;
+
 @Component({
   selector: 'app-settings',
   imports: [...SHARED, UploadComponent, TranslatePipe],
@@ -72,10 +75,13 @@ import { Translations } from '../../core/i18n/translations.store';
                 class="input"
                 type="number"
                 min="0"
-                max="100"
+                [max]="maxVatRate"
                 step="any"
                 formControlName="defaultTaxRatePercent"
               />
+              @if (err('defaultTaxRatePercent'); as e) {
+                <span class="error" data-testid="vat-rate-error">{{ e }}</span>
+              }
               <span class="hint">{{ 'vat.standardRateHint' | t }}</span>
             </div>
             <div class="field full">
@@ -127,7 +133,11 @@ import { Translations } from '../../core/i18n/translations.store';
         </div>
         <div class="card card-pad stack">
           <h3>{{ 'admin.pointOfSale' | t }}</h3>
-          <app-field [label]="'admin.maximumDiscount' | t" [hint]="'admin.theMostACashierWith' | t">
+          <app-field
+            [label]="'admin.maximumDiscount' | t"
+            [hint]="'admin.theMostACashierWith' | t"
+            [error]="err('maxDiscountPercent')"
+          >
             <input
               class="input"
               type="number"
@@ -240,6 +250,9 @@ import { Translations } from '../../core/i18n/translations.store';
               ><input type="checkbox" formControlName="pricesIncludeTax" /><span></span
             ></span>
           </label>
+          @if (err('pricesIncludeTax'); as e) {
+            <span class="error" data-testid="prices-include-tax-error">{{ e }}</span>
+          }
           <label class="row" style="justify-content:space-between">
             <span
               ><b style="font-weight:550">{{ 'admin.smsReceipts' | t }}</b
@@ -573,6 +586,7 @@ export default class SettingsPage implements OnInit {
   private readonly stale = inject(StaleRecordService);
   protected readonly settings = this.store.settings;
   protected readonly busy = signal(false);
+  protected readonly maxVatRate = MAX_VAT_RATE;
   /** The accepted foreign currencies (the base is always accepted). */
   protected readonly foreign = signal<string[]>([]);
   private readonly catalogue = signal<CurrencyInfo[]>([]);
@@ -582,7 +596,8 @@ export default class SettingsPage implements OnInit {
     ),
   );
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    defaultTaxRatePercent: [0, [Validators.min(0), Validators.max(100)]],
+    // 0 to 25 (Checks.MAX_VAT_RATE_PERCENT; 422 invalid_vat_rate past it).
+    defaultTaxRatePercent: [0, [Validators.min(0), Validators.max(MAX_VAT_RATE)]],
     invoicePrefix: ['INV', [Validators.required, Validators.pattern(/^[A-Za-z0-9-]{1,8}$/)]],
     receiptFooter: [''],
     maxDiscountPercent: [10, [Validators.min(0), Validators.max(100)]],
