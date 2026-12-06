@@ -965,6 +965,28 @@ export interface Expense {
 
 export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
 
+/** The pharmacy's own money accounts money is moved between (api#145). */
+export type MoneyAccount = 'CASH' | 'BANK' | 'MOBILE_MONEY';
+
+/** Money moved from one of the pharmacy's money accounts to another, such as takings banked. */
+export interface MoneyTransfer {
+  uid: Uid;
+  /** MTR-000001. */
+  number: string;
+  branchUid: Uid | null;
+  fromAccount: MoneyAccount;
+  /** The account of the chart it came from: 1000, 1010 or 1020. */
+  fromAccountCode: string;
+  toAccount: MoneyAccount;
+  toAccountCode: string;
+  amount: number;
+  transferDate: IsoDate;
+  /** The deposit slip, the transaction code or the reason. */
+  reference: string;
+  createdAt?: IsoDateTime;
+  createdBy?: string | null;
+}
+
 export interface Account {
   code: string;
   name: string;

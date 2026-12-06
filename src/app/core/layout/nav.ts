@@ -197,6 +197,8 @@ export const TENANT_NAV: NavItem[] = [
     icon: 'wallet',
     children: [
       { label: 'Expenses', path: '/finance/expenses', permission: 'finance.view' },
+      // Bank takings / move money between cash, the bank and mobile money (api#145).
+      { label: 'Move money', path: '/finance/money-transfers', permission: 'finance.view' },
       { label: 'Chart of accounts', path: '/finance/accounts', permission: 'finance.view' },
       { label: 'Journal', path: '/finance/journal', permission: 'finance.view' },
       {

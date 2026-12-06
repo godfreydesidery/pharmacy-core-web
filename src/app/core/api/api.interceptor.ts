@@ -50,7 +50,7 @@ const APPROVAL_HEADER = 'X-Approval';
  * after "Confirm it is you") is recorded once. POST /sales carries its own key in the body.
  */
 const IDEMPOTENT =
-  /^\/api\/v1\/(receivables\/(payments|write-offs)|finance\/supplier-payments|expenses|sales\/[^/]+\/returns|sales\/returns\/[^/]+\/lines\/[^/]+\/release|vouchers(\/[^/]+\/(void|reissue))?|stock\/(adjustments|opening)|transfers(\/[^/]+\/receive)?|insurance\/remittances|goods-receipts|destructions|supplier-returns(\/[^/]+\/credit-note)?|pos\/payment-requests)$/;
+  /^\/api\/v1\/(receivables\/(payments|write-offs)|finance\/(supplier-payments|money-transfers)|expenses|sales\/[^/]+\/returns|sales\/returns\/[^/]+\/lines\/[^/]+\/release|vouchers(\/[^/]+\/(void|reissue))?|stock\/(adjustments|opening)|transfers(\/[^/]+\/receive)?|insurance\/remittances|goods-receipts|destructions|supplier-returns(\/[^/]+\/credit-note)?|pos\/payment-requests)$/;
 
 /**
  * A save sent with `If-Match` that crossed someone else's change (412, or the product's 409
@@ -64,7 +64,10 @@ function explainedByForm(request: HttpRequest<unknown>, error: ApiError): boolea
 interface Envelope {
   success: boolean;
   data: unknown;
-  /** Saved, with something to know (owner's pricing decisions of 6 Dec 2026): `below_cost`. */
+  /**
+   * Saved, with something to know (owner's decisions of 6 Dec 2026): `below_cost` (a price),
+   * `account_overdrawn` (a payment or transfer leaving cash, the bank or mobile money below zero).
+   */
   warnings?: ApiWarning[];
 }
 
@@ -78,7 +81,18 @@ export interface ApiWarning {
   plan?: string | null;
   price?: number | null;
   cost?: number | null;
+  /** The money account a payment left below zero (`account_overdrawn`), such as "1020". */
+  account?: string | null;
+  /** That account's balance once the payment is booked: below zero. */
+  balance?: number | null;
 }
+
+/** The money accounts of the chart a payment can overdraw (api#145), by their code. */
+const MONEY_ACCOUNTS: Readonly<Record<string, string>> = {
+  '1000': 'CASH',
+  '1010': 'BANK',
+  '1020': 'MOBILE_MONEY',
+};
 
 function isEnvelope(body: unknown): body is Envelope {
   return !!body && typeof body === 'object' && 'success' in body && 'data' in body;
@@ -292,7 +306,7 @@ function rateJumpOf(error: ApiError): RateJump | null {
 
 /**
  * The words of a save's warnings: the first in full (`warnings.<reason>`, with the product, price,
- * cost and plan it names), and how many more. A reason the web does not know keeps the API's
+ * cost and plan it names, or the money account and its balance), and how many more. A reason the web does not know keeps the API's
  * sentence.
  */
 export function warningText(
@@ -307,6 +321,11 @@ export function warningText(
     price:
       first.price === null || first.price === undefined ? '' : formatMoney(first.price, currency),
     cost: first.cost === null || first.cost === undefined ? '' : formatMoney(first.cost, currency),
+    account: accountName(first.account, t),
+    balance:
+      first.balance === null || first.balance === undefined
+        ? ''
+        : formatMoney(first.balance, currency),
   };
   const key = `warnings.${first.reason}${first.plan ? '.plan' : ''}`;
   const fallback = first.message ?? t('warnings.generic');
@@ -319,6 +338,18 @@ export function warningText(
     text = `${text} ${t('warnings.more', { count: warnings.length - 1 })}`;
   }
   return text;
+}
+
+/** "1020 Mobile money": a money account's code and its name in the user's language. */
+function accountName(
+  code: string | null | undefined,
+  t: (key: string, params?: Params, fallback?: string) => string,
+): string {
+  if (!code) {
+    return '';
+  }
+  const kind = MONEY_ACCOUNTS[code];
+  return kind ? `${code} ${t(`moneyTransfer.account.${kind}`, undefined, kind)}` : code;
 }
 
 /** The failure with its Blob body read as the problem JSON it holds (or no body if it is not). */

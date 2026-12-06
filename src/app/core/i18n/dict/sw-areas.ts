@@ -4,6 +4,7 @@
  */
 import { APPROVALS_SW } from './approvals.sw';
 import { ROUND5_SW } from './round5.sw';
+import { MONEY_SW } from './money.sw';
 import { REVIEW_SW } from './review.sw';
 import { DECISIONS_SW } from './decisions.sw';
 import { A11Y_SW } from './a11y.sw';
@@ -54,6 +55,7 @@ import { UX_SW } from './ux.sw';
 
 export const SW_AREAS: Readonly<Record<string, string>> = {
   ...ROUND5_SW,
+  ...MONEY_SW,
   ...DECISIONS_SW,
   ...A11Y_SW,
   ...UX_SW,
