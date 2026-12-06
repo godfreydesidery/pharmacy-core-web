@@ -3,6 +3,9 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
   'approval.title': 'Idhini ya meneja',
   'approval.text': 'Meneja lazima aidhinishe {{action}}. Mwombe meneja aingie hapa.',
   'approval.amount': 'Kiasi',
+  'approval.what': 'Kinachoidhinishwa',
+  'approval.reference': 'Kumbukumbu',
+  'approval.more': 'na {{count}} zaidi',
   'approval.login': 'Barua pepe au jina la kuingia la meneja',
   'approval.password': 'Nenosiri la meneja',
   'approval.hint':

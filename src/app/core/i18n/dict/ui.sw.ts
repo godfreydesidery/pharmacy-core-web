@@ -95,6 +95,7 @@ export const UI_SW: Readonly<Record<string, string>> = {
   'ui.import.approvalNeeded':
     'Uletaji huu unahitaji idhini ya meneja. Chagua "Muombe meneja": akiidhinisha, faili litaletwa.',
   'ui.import.approvalRow': 'Meneja lazima aidhinishe {{action}}.',
+  'ui.import.approvalRowWhat': 'Meneja lazima aidhinishe {{action}}: {{what}}.',
   'ui.import.askManager': 'Muombe meneja',
   'ui.pager.range': 'Inaonyesha {{from}}–{{to}} kati ya {{total}}',
   'ui.pager.rangeMore': 'Inaonyesha {{from}}–{{to}} kati ya zaidi ya {{total}}',

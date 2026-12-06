@@ -30,6 +30,13 @@ export interface ImportApproval {
   reference: string | null;
   branchUid: string | null;
   selfApproval: boolean;
+  /**
+   * What the approval covers, in words a manager reads (QA-IMP-2): the medicines and their changes,
+   * such as `Morphine 10mg (P00003): CONTROLLED → OTC` (at most 50; `itemCount` counts them all).
+   * Absent when the reference alone names it.
+   */
+  items?: string[];
+  itemCount?: number;
 }
 
 /** A problem the API found in an upload: its row (headings are row 1), column and words. */
@@ -52,11 +59,16 @@ export interface ImportReport {
   problemCount: number;
   problems: ImportProblem[];
   /**
-   * The approvals the import needs, one per action (an import is approved once per action for the
-   * whole file); empty when it needs none.
+   * The approvals the import needs, each once; empty when it needs none. Each covers exactly what
+   * the file does (QA-IMP-2): the whole file's amount, a reference naming what it covers and bound
+   * to the file's content, its `items`. A file may need two of one action (class changes of
+   * controlled medicines are approved apart from the others).
    */
   approvals?: ImportApproval[];
 }
+
+/** The most items an approval row names; the rest are counted. */
+const ROW_ITEMS = 3;
 
 /** More rounds of asking than this means the API keeps asking for something new: stop. */
 const MAX_APPROVAL_ROUNDS = 4;
@@ -282,7 +294,25 @@ export class ImportComponent {
       undefined,
       approval.action.toLowerCase().replace(/_/g, ' '),
     );
-    return this.translations.t('ui.import.approvalRow', { action }, problem.message);
+    // QA-UI-5: name what is approved, the medicines and their changes, not only the action.
+    const what = this.approvalSubject(approval);
+    return what
+      ? this.translations.t('ui.import.approvalRowWhat', { action, what }, problem.message)
+      : this.translations.t('ui.import.approvalRow', { action }, problem.message);
+  }
+
+  /**
+   * What an approval covers, for its row: the first few items and how many more, else its
+   * reference; empty when it names neither.
+   */
+  protected approvalSubject(approval: ImportApproval): string {
+    const items = approval.items ?? [];
+    if (!items.length) {
+      return approval.reference ?? '';
+    }
+    const more = Math.max(approval.itemCount ?? items.length, items.length) - ROW_ITEMS;
+    const shown = items.slice(0, ROW_ITEMS).join('; ');
+    return more > 0 ? `${shown} ${this.translations.t('approval.more', { count: more })}` : shown;
   }
 
   protected show(): void {
@@ -360,12 +390,17 @@ export class ImportComponent {
             selfApproval: approval.selfApproval,
             // Bound to the import's branch, or none when the import named none (QA-APPR-1).
             branchUid: approval.branchUid ?? null,
+            // The manager sees what they approve: the medicines and their changes (QA-UI-5).
+            ...(approval.items?.length
+              ? { items: approval.items, itemCount: approval.itemCount ?? approval.items.length }
+              : {}),
           });
           if (!token) {
             // Not approved: nothing was sent, the report stays as it is.
             return;
           }
-          tokens.set(approval.action, token);
+          // One per approval, not per action: a file may need two class-change approvals.
+          tokens.set(`${approval.action}|${approval.reference ?? ''}`, token);
         }
         const report = await this.send('', chosen, [...tokens.values()]);
         if (report.saved) {

@@ -93,6 +93,7 @@ export const UI_EN: Readonly<Record<string, string>> = {
   'ui.import.approvalNeeded':
     'This import needs approval by a manager. Choose "Ask a manager": once they approve, the file is imported.',
   'ui.import.approvalRow': 'A manager must approve {{action}}.',
+  'ui.import.approvalRowWhat': 'A manager must approve {{action}}: {{what}}.',
   'ui.import.askManager': 'Ask a manager',
   'ui.pager.range': 'Showing {{from}}–{{to}} of {{total}}',
   'ui.pager.rangeMore': 'Showing {{from}}–{{to}} of {{total}}+',
