@@ -574,6 +574,7 @@
     "price_list_target": [],
     "price_plan_not_allowed": [],
     "price_plan_not_found": [],
+    "price_plan_not_held": [],
     "prices_busy": [],
     "product_inactive": [
       "product"

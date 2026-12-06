@@ -185,4 +185,14 @@ export const PRICING_SW: Readonly<Record<string, string>> = {
   'plans.basis.PRICE': 'Imewekwa',
   'plans.basis.RULE': 'Kwa kanuni',
   'plans.basis.BLOCKED': 'Haiuzwi',
+  // api#151: mpango uliosimamishwa siku unapoanza hadi meneja aidhinishe bei zake.
+  'plans.held': 'Umesimamishwa: unahitaji idhini',
+  'plans.heldShort': 'Umesimamishwa',
+  'plans.heldHint': 'Mauzo hayatumii mpango huu hadi meneja aidhinishe bei zake.',
+  'plans.release': 'Achilia',
+  'plans.released': '{{name}} umeachiliwa: mauzo yanautumia tena',
+  'errors.price_plan_not_held': 'Mpango huu wa bei haujasimamishwa.',
+  'tpl.catalogue.price_plan_held': 'Mpango wa bei umesimamishwa',
+  'security2.audit.PRICE_PLAN_HELD': 'Mpango wa bei umesimamishwa',
+  'security2.audit.PRICE_PLAN_RELEASED': 'Mpango wa bei umeachiliwa',
 };
