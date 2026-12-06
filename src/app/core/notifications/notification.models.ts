@@ -100,5 +100,6 @@ export const TEMPLATE_LABELS: Record<string, string> = {
   'tenant.subscription_due': 'Subscription invoice due',
   'tenant.subscription_past_due': 'Subscription past due',
   'tenant.sensitive_digest': 'Sensitive actions digest',
+  'tenant.fx_rate_held': 'Exchange rate held',
   'provider.test': 'Provider test message',
 };

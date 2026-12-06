@@ -7,6 +7,7 @@
 import { APPROVALS_EN } from './approvals.en';
 import { ROUND5_EN } from './round5.en';
 import { MONEY_EN } from './money.en';
+import { FXHOLD_EN } from './fxhold.en';
 import { REVIEW_EN } from './review.en';
 import { DECISIONS_EN } from './decisions.en';
 import { A11Y_EN } from './a11y.en';
@@ -59,6 +60,7 @@ import { UX_EN } from './ux.en';
 export const EN_AREAS: Readonly<Record<string, string>> = {
   ...ROUND5_EN,
   ...MONEY_EN,
+  ...FXHOLD_EN,
   ...DECISIONS_EN,
   ...A11Y_EN,
   ...UX_EN,
