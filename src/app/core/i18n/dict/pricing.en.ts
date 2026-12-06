@@ -184,4 +184,14 @@ export const PRICING_EN: Readonly<Record<string, string>> = {
   'plans.basis.PRICE': 'Set',
   'plans.basis.RULE': 'By rule',
   'plans.basis.BLOCKED': 'Not sold',
+  // api#151: a plan held on its start date until a manager approves its deep prices.
+  'plans.held': 'Held: needs approval',
+  'plans.heldShort': 'Held',
+  'plans.heldHint': 'Sales do not use this plan until a manager approves its prices.',
+  'plans.release': 'Release',
+  'plans.released': '{{name}} released: sales use it again',
+  'errors.price_plan_not_held': 'This pricing plan is not held.',
+  'tpl.catalogue.price_plan_held': 'Pricing plan held',
+  'security2.audit.PRICE_PLAN_HELD': 'Pricing plan held',
+  'security2.audit.PRICE_PLAN_RELEASED': 'Pricing plan released',
 };

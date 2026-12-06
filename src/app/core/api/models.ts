@@ -1188,6 +1188,13 @@ export interface PriceList {
   payerName?: string | null;
   /** Optimistic concurrency (STD-10): sent back as `If-Match: "<version>"` on a save. */
   version: number;
+  /**
+   * When the plan was held on its start date (api#151): its prices needed a manager's approval
+   * then, and it prices no sale until released. Null: not held.
+   */
+  heldAt?: string | null;
+  /** Why it is held, as the server words it. */
+  heldReason?: string | null;
 }
 
 /** A pricing plan; uid null is Normal Sale. rulePercent null: no rule (blocks). */
@@ -1221,6 +1228,13 @@ export interface PlanCard {
    * (`GET /price-lists/{uid}`) for it before a save.
    */
   version?: number;
+  /**
+   * When the plan was held on its start date (api#151): it prices no sale until a manager
+   * releases it (`POST /pricing-plans/{uid}/release`). Null: not held.
+   */
+  heldAt?: string | null;
+  /** Why it is held, as the server words it. */
+  heldReason?: string | null;
 }
 
 /** One row of a plan's page; price null: not priced in the plan. */
