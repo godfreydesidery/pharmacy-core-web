@@ -14,6 +14,13 @@ export const REFUNDS_EN: Readonly<Record<string, string>> = {
   'refund.insteadHint.VOUCHER':
     'A new voucher holds the cash part; its code is shown once, to hand to the customer.',
   'refund.insteadHint.ACCOUNT_CREDIT': 'The cash part goes onto the customer’s account.',
+  // A mobile money refund names where the money went (api#154).
+  'refund.mobileReference': 'Customer’s phone number or M-Pesa code',
+  'refund.mobileReferenceHint':
+    'The number the money is sent to, or the transaction code from the M-Pesa message.',
+  'refund.mobileReferencePlaceholder': 'e.g. 0712 345 678 or QK7H2M9XLP',
+  'refund.mobileReferenceRequired':
+    'Enter the customer’s phone number or the M-Pesa transaction code for the mobile money refund.',
   'refund.insteadOfCash': 'instead of cash',
   'refund.insteadOf': 'instead of {{method}}',
   'refund.replacedVoucher': 'replaced {{code}}',
@@ -23,6 +30,10 @@ export const REFUNDS_EN: Readonly<Record<string, string>> = {
   // API refusals.
   'errors.refund_exceeds_drawer':
     'The drawer holds {{available}} in cash, less than the {{cashRefund}} cash refund. Refund by mobile money, a voucher or the customer’s account instead.',
+  'errors.cash_refund_method_not_needed':
+    'The drawer can pay this {{cashRefund}} cash refund, so it is paid in cash. Another way is only for cash the drawer cannot pay.',
+  'errors.refund_reference_required':
+    'Enter the customer’s phone number or the M-Pesa transaction code for the mobile money refund.',
   'errors.cash_refund_method_not_allowed':
     'Instead of cash, a refund is paid by mobile money, a voucher or the customer’s account (only for a customer’s sale, in the base currency).',
   'errors.supplier_reference_required':
