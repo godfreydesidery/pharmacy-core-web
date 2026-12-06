@@ -498,6 +498,24 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
             <p class="muted small" data-testid="cash-instead-hint">
               {{ 'refund.insteadHint.' + m | t }}
             </p>
+            <!-- api#154: a mobile money refund names where the money went. -->
+            @if (m === 'MOBILE_MONEY') {
+              <app-field
+                [label]="'refund.mobileReference' | t"
+                [required]="true"
+                [hint]="'refund.mobileReferenceHint' | t"
+              >
+                <input
+                  class="input"
+                  data-testid="refund-reference"
+                  maxlength="64"
+                  autocomplete="off"
+                  [value]="refundReference()"
+                  [placeholder]="'refund.mobileReferencePlaceholder' | t"
+                  (input)="refundReference.set($any($event.target).value)"
+                />
+              </app-field>
+            }
           }
         }
         @if (returnProblem(); as p) {
@@ -607,6 +625,11 @@ export default class SaleDetailPage {
   } | null>(null);
   /** The way the cashier chose to pay the cash part instead of cash; null pays it in cash. */
   protected readonly cashRefundMethod = signal<CashRefundMethod | null>(null);
+  /**
+   * Where a mobile money refund went (api#154): the customer's phone number or the M-Pesa
+   * transaction code. Required when the cash part goes back by mobile money.
+   */
+  protected readonly refundReference = signal('');
   /** A refusal of the return shown in its dialog (cash_refund_method_not_allowed). */
   protected readonly returnProblem = signal<string | null>(null);
   /** The voucher issued for the cash part, from the return's answer: its code shows once. */
@@ -725,6 +748,7 @@ export default class SaleDetailPage {
     this.refundCurrency.set(null);
     this.drawerShort.set(null);
     this.cashRefundMethod.set(null);
+    this.refundReference.set('');
     this.returnProblem.set(null);
     this.returning.set(true);
   }
@@ -768,6 +792,11 @@ export default class SaleDetailPage {
       this.toasts.error(this.translations.t('refund.pickInstead'));
       return;
     }
+    const reference = instead === 'MOBILE_MONEY' ? this.refundReference().trim() : '';
+    if (instead === 'MOBILE_MONEY' && !reference) {
+      this.toasts.error(this.translations.t('refund.mobileReferenceRequired'));
+      return;
+    }
     // A refund pays money out and moves stock at once: confirmed with its figures (UX-12).
     const t = (key: string, params?: Record<string, string | number>) =>
       this.translations.t(key, params);
@@ -795,6 +824,7 @@ export default class SaleDetailPage {
         },
         { label: t('ux.confirm.refundWays'), value: this.paidWays() },
         ...(instead ? [{ label: t('refund.cashInstead'), value: t('enum.' + instead) }] : []),
+        ...(reference ? [{ label: t('refund.mobileReference'), value: reference }] : []),
       ],
     });
     if (!sure || this.busy()) {
@@ -810,6 +840,7 @@ export default class SaleDetailPage {
           refundCurrency: this.foreignRefundAllowed() && !instead ? this.refundCurrency() : null,
           lines,
           ...(instead ? { cashRefundMethod: instead } : {}),
+          ...(reference ? { refundReference: reference } : {}),
         },
         { silent: true },
       );
@@ -855,7 +886,19 @@ export default class SaleDetailPage {
       }
       return;
     }
-    if (error.reason === 'cash_refund_method_not_allowed' || error.field === 'cashRefundMethod') {
+    if (error.reason === 'cash_refund_method_not_needed') {
+      // api#154: the drawer can pay now (or none is kept): the cash part goes back in cash.
+      this.drawerShort.set(null);
+      this.cashRefundMethod.set(null);
+      this.refundReference.set('');
+      this.returnProblem.set(error.message);
+      return;
+    }
+    if (
+      error.reason === 'cash_refund_method_not_allowed' ||
+      error.field === 'cashRefundMethod' ||
+      error.field === 'refundReference'
+    ) {
       this.returnProblem.set(error.message);
       return;
     }

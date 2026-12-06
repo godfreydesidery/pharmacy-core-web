@@ -92,6 +92,12 @@ describe('return dialog: a cash refund the drawer cannot pay (api#144)', () => {
 
   const q = (id: string) => el().querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
+  function typeReference(value: string): void {
+    const input = q('refund-reference') as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
   async function settle(): Promise<void> {
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
@@ -175,12 +181,22 @@ describe('return dialog: a cash refund the drawer cannot pay (api#144)', () => {
     await settle();
     expect(q('cash-instead-MOBILE_MONEY')!.getAttribute('aria-checked')).toBe('true');
     expect(q('cash-instead-hint')!.textContent).toContain('phone');
+
+    // api#154: mobile money names where the money went; without it nothing is sent.
+    expect(q('refund-reference')).not.toBeNull();
+    await page().submitReturn();
+    expect(api.posts).toHaveLength(1);
+    expect(errors.at(-1)).toContain('phone number or the M-Pesa transaction code');
+    typeReference(' QK7H2M9XLP ');
+    await settle();
     api.answers.push({
       uid: 'r1',
       number: 'SRN-HQ-000001',
       refundMethod: 'MOBILE_MONEY',
       refundTotal: 40000,
-      refunds: [{ method: 'MOBILE_MONEY', amount: 40000, reference: null, insteadOf: 'CASH' }],
+      refunds: [
+        { method: 'MOBILE_MONEY', amount: 40000, reference: 'QK7H2M9XLP', insteadOf: 'CASH' },
+      ],
       voucherCode: null,
     });
     await page().submitReturn();
@@ -192,10 +208,12 @@ describe('return dialog: a cash refund the drawer cannot pay (api#144)', () => {
       reason: 'Wrong strength',
       refundCurrency: null,
       cashRefundMethod: 'MOBILE_MONEY',
+      refundReference: 'QK7H2M9XLP',
     });
-    // The second confirmation names the way chosen.
+    // The second confirmation names the way chosen, and where the money goes.
     const last = asked.at(-1)!.details!.map((d) => `${d.label}: ${d.value}`);
     expect(last).toContain('Pay the cash part by: Mobile money');
+    expect(last).toContain('Customer’s phone number or M-Pesa code: QK7H2M9XLP');
     expect(page().returning()).toBe(false);
   });
 
@@ -229,6 +247,8 @@ describe('return dialog: a cash refund the drawer cannot pay (api#144)', () => {
     await page().submitReturn();
     await settle();
     expect(api.posts[1].body['cashRefundMethod']).toBe('VOUCHER');
+    // A voucher needs no phone number or M-Pesa code.
+    expect(api.posts[1].body['refundReference']).toBeUndefined();
     expect(q('refund-voucher-code')!.textContent).toContain('RF7-ABCD-7K2Q');
   });
 
@@ -264,5 +284,71 @@ describe('return dialog: a cash refund the drawer cannot pay (api#144)', () => {
     await settle();
     expect(q('drawer-short')).toBeNull();
     expect(q('cash-instead')).toBeNull();
+  });
+
+  it('shows a mobile money refund the API refuses for want of a reference in the dialog', async () => {
+    await startReturn();
+    api.answers.push(drawerShort({ alternatives: ['MOBILE_MONEY', 'VOUCHER'] }));
+    await page().submitReturn();
+    await settle();
+    q('cash-instead-MOBILE_MONEY')!.click();
+    await settle();
+    typeReference('0712345678');
+    api.answers.push(
+      new ApiError(
+        422,
+        'refund_reference_required',
+        'A mobile money refund names where the money went.',
+        'refundReference',
+      ),
+    );
+    await page().submitReturn();
+    await settle();
+    expect(api.posts[1].body['refundReference']).toBe('0712345678');
+    expect(q('return-problem')).not.toBeNull();
+    expect(page().returning()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  it('goes back to cash when the API says another way is not needed (api#154)', async () => {
+    await startReturn();
+    api.answers.push(drawerShort({ alternatives: ['MOBILE_MONEY', 'VOUCHER'] }));
+    await page().submitReturn();
+    await settle();
+    q('cash-instead-MOBILE_MONEY')!.click();
+    await settle();
+    typeReference('0712345678');
+    api.answers.push(
+      new ApiError(
+        422,
+        'cash_refund_method_not_needed',
+        'The drawer holds TZS 60,000.00, enough for the TZS 40,000.00 cash refund.',
+        'cashRefundMethod',
+        null,
+        null,
+        { method: 'MOBILE_MONEY', cashRefund: 40000, available: 60000 },
+      ),
+    );
+    await page().submitReturn();
+    await settle();
+    // The choice is gone: the next send pays the cash part in cash.
+    expect(q('drawer-short')).toBeNull();
+    expect(q('cash-instead')).toBeNull();
+    expect(q('refund-reference')).toBeNull();
+    expect(q('return-problem')!.textContent).toContain('enough');
+    expect(page().returning()).toBe(true);
+    api.answers.push({
+      uid: 'r1',
+      number: 'SRN-HQ-000003',
+      refundMethod: 'CASH',
+      refundTotal: 40000,
+      refunds: [{ method: 'CASH', amount: 40000, reference: null, insteadOf: null }],
+      voucherCode: null,
+    });
+    await page().submitReturn();
+    await settle();
+    expect(api.posts[2].body['cashRefundMethod']).toBeUndefined();
+    expect(api.posts[2].body['refundReference']).toBeUndefined();
+    expect(page().returning()).toBe(false);
   });
 });
