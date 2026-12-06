@@ -30,6 +30,17 @@ export const APPROVALS_SW: Readonly<Record<string, string>> = {
   'approval.action.CREDIT_WRITE_OFF': 'kufuta deni la mteja',
   'approval.action.SHIFT_VARIANCE': 'kufunga zamu hii yenye tofauti ya fedha',
   'approval.action.TRANSFER_SHORTFALL': 'upungufu wa uhamisho',
+  'approval.action.DEEP_PRICE':
+    'bei iliyo chini ya Mauzo ya Kawaida kuliko punguzo la juu, au bei ya 0',
+  'approval.action.DEBIT_NOTE': 'hati hii ya deni',
+  'approval.action.CUSTOMER_DEPOSIT': 'kuweka kiasi kilichozidi cha malipo haya kama amana',
+  'approval.action.VOUCHER_REISSUE': 'kutoa upya vocha iliyopotea',
+  'approval.action.FX_RATE_JUMP': 'kiwango cha kubadilisha fedha kilicho mbali na cha mwisho',
+  'approval.action.CONTROLLED_ADJUSTMENT': 'kuongeza akiba ya dawa inayodhibitiwa',
+  'approval.rateJump':
+    'Kiwango kinabadilika kutoka {{previousRate}} hadi {{rate}}: mabadiliko ya {{changePercent}}%, zaidi ya {{maxChangePercent}}% yanayoruhusiwa bila idhini.',
+  'approval.allBranchesRequired':
+    'Meneja huyu anafanya kazi katika baadhi ya matawi tu, kwa hiyo hawezi kuidhinisha mabadiliko ya matawi yote. Mwombe mtu anayefanya kazi katika matawi yote.',
   'controls.title': 'Idhini na udhibiti',
   'controls.approvalLimit': 'Kiwango cha idhini',
   'controls.approvalLimitHint':
