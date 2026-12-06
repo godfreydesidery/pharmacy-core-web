@@ -1,6 +1,14 @@
 import { SetupChecklistComponent } from './setup-checklist.component';
 import { RolesNoticeComponent } from '../admin/roles-notice.component';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Dashboard, Page, Transfer } from '../../core/api/models';
 import { loaded } from '../../core/data/data';
 import { formatDate, formatMoney, formatMoneyCompact, humanize } from '../../core/format/format';
@@ -10,6 +18,39 @@ import { Translations } from '../../core/i18n/translations.store';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { ChartPoint, DonutSegment } from '../../core/ui/charts';
+
+/** Where the dashboard remembers, per pharmacy, whether its last answer had credit figures. */
+const CREDIT_KEY = 'pharmacy-core.dashboard.credit.';
+
+/**
+ * Whether a pharmacy's dashboard is expected to have credit figures: as its last answer had,
+ * else yes (the API sends them to everyone who sees the dashboard).
+ */
+export function rememberedCredit(tenantUid: string | null | undefined): boolean {
+  if (!tenantUid) return true;
+  try {
+    return localStorage.getItem(CREDIT_KEY + tenantUid) !== 'no';
+  } catch {
+    return true;
+  }
+}
+
+function rememberCredit(tenantUid: string, has: boolean): void {
+  try {
+    if (has) localStorage.removeItem(CREDIT_KEY + tenantUid);
+    else localStorage.setItem(CREDIT_KEY + tenantUid, 'no');
+  } catch {
+    /* a blocked store only means the next load keeps room for them */
+  }
+}
+
+/** A key figure's placeholder while the dashboard loads. */
+interface StatSkeleton {
+  label: string;
+  caption: string;
+  params?: Record<string, string | number>;
+  change: number | null;
+}
 
 const METHOD_COLORS: Record<string, string> = {
   CASH: '#16a34a',
@@ -50,11 +91,8 @@ const METHOD_COLORS: Record<string, string> = {
         </div>
       </div>
 
-      <app-setup-checklist />
-      <app-roles-notice />
-
       @if (data.value(); as d) {
-        <div class="grid kpis mb">
+        <div class="grid kpis mb" data-testid="dashboard-kpis">
           <app-stat
             [label]="'dashboard.sales' | t"
             [caption]="'dashboard.vsPrevious' | t"
@@ -106,7 +144,7 @@ const METHOD_COLORS: Record<string, string> = {
         </div>
 
         @if (d.credit; as c) {
-          <div class="grid kpis mb credit-kpis">
+          <div class="grid kpis mb credit-kpis" data-testid="dashboard-credit">
             <app-stat
               [label]="'dashboard.receivables' | t"
               [value]="c.receivables | compactMoney"
@@ -142,22 +180,7 @@ const METHOD_COLORS: Record<string, string> = {
           </div>
         }
 
-        <!-- Below the key figures, not above them: a notice that arrives after the page would
-             push every figure down (QA-PERF-1). -->
-        @if (pendingTransfers(); as n) {
-          <a
-            class="notice tone-amber mb"
-            style="display:flex;align-items:center;gap:8px"
-            routerLink="/inventory/transfers"
-          >
-            <app-icon name="transfer" [size]="16" />
-            {{ 'ui.transfers.incomingWaiting' | t: { count: n } }}
-            <span class="grow"></span>
-            <b>{{ 'ui.transfers.open' | t }}</b>
-          </a>
-        }
-
-        <div class="grid dash mb">
+        <div class="grid dash mb" data-testid="dashboard-main">
           <div class="card span-all">
             <div class="card-head">
               <h3>{{ 'dashboard.salesOverview' | t }}</h3>
@@ -235,6 +258,24 @@ const METHOD_COLORS: Record<string, string> = {
             </div>
           </div>
         </div>
+
+        <!-- What arrives after the page (its own request answers later) comes below the key
+             figures and the main grid, never above them: inserted above, it would push every
+             figure down while the page is read (QA-PERF-1, QA-PERF-1b). -->
+        @if (pendingTransfers(); as n) {
+          <a
+            class="notice tone-amber mb"
+            style="display:flex;align-items:center;gap:8px"
+            routerLink="/inventory/transfers"
+          >
+            <app-icon name="transfer" [size]="16" />
+            {{ 'ui.transfers.incomingWaiting' | t: { count: n } }}
+            <span class="grow"></span>
+            <b>{{ 'ui.transfers.open' | t }}</b>
+          </a>
+        }
+        <app-roles-notice />
+        <app-setup-checklist />
 
         <div class="grid dash">
           <div class="card">
@@ -314,33 +355,118 @@ const METHOD_COLORS: Record<string, string> = {
             </div>
           </div>
         </div>
-      } @else {
-        <!-- The same shapes as the loaded page, so it does not jump when the figures arrive
-             (QA-PERF-1). -->
-        @if (!data.error()) {
-          <!-- As many key figures as will come: purchases and gross profit only for those who
-               see costs (QA-AUTH-5), then the four credit figures every dashboard has. -->
-          <div class="grid kpis mb" data-testid="dashboard-skeleton">
-            @for (n of kpiSkeleton(); track n) {
-              <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
-            }
-          </div>
-          <div class="grid kpis mb credit-kpis">
-            @for (n of [1, 2, 3, 4]; track n) {
-              <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
-            }
-          </div>
-          <div class="card card-pad mb" style="min-height: 340px">
-            <div class="skeleton" style="height: 300px"></div>
-          </div>
-        }
+      } @else if (data.error()) {
         <app-empty
           [for]="data"
-          [rows]="6"
           icon="chart"
           [title]="'dashboard.unavailable' | t"
           [text]="data.error()?.message ?? ''"
         />
+      } @else {
+        <!-- The same tiles, cards and lines as the loaded page, each the loaded height, so
+             nothing jumps when the figures arrive (QA-PERF-1, QA-PERF-1b). -->
+        <div class="skeleton-mirror" aria-hidden="true" data-testid="dashboard-loading">
+          <!-- As many key figures as will come: purchases and gross profit only for those who
+               see costs (QA-AUTH-5), then the four credit figures when they are expected (the
+               last answer had them). -->
+          <div class="grid kpis mb" data-testid="dashboard-skeleton">
+            @for (s of kpiSkeleton(); track s.label) {
+              <app-stat
+                [loading]="true"
+                [label]="s.label | t"
+                [value]="compact(0)"
+                [change]="s.change"
+                [caption]="s.caption | t: s.params"
+              />
+            }
+          </div>
+          @if (creditExpected()) {
+            <div class="grid kpis mb credit-kpis" data-testid="dashboard-credit-skeleton">
+              @for (s of creditSkeleton; track s.label) {
+                <app-stat
+                  [loading]="true"
+                  [label]="s.label | t"
+                  [value]="compact(0)"
+                  [caption]="(s.count ? '0 ' : '') + (s.caption | t)"
+                />
+              }
+            </div>
+          }
+          <div class="grid dash mb">
+            <div class="card span-all">
+              <div class="card-head">
+                <h3>{{ 'dashboard.salesOverview' | t }}</h3>
+              </div>
+              <div style="padding:4px 14px 12px">
+                <div class="skeleton" style="height:240px"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>{{ 'dashboard.topSelling' | t }}</h3>
+              </div>
+              <div class="table-wrap">
+                <table class="table compact fit">
+                  <thead>
+                    <tr>
+                      <th>{{ 'dashboard.medicine' | t }}</th>
+                      <th class="right">{{ 'dashboard.qty' | t }}</th>
+                      <th class="right">{{ 'dashboard.sales' | t }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (n of listSkeleton; track n) {
+                      <tr>
+                        <td colspan="3"><div class="skeleton" style="height:38px"></div></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>{{ 'dashboard.stockSummary' | t }}</h3>
+              </div>
+              <div class="card-pad">
+                <app-donut [segments]="stockSkeleton()" [centerLabel]="'dashboard.products' | t" />
+              </div>
+            </div>
+          </div>
+          <div class="grid dash">
+            <div class="card">
+              <div class="card-head">
+                <h3>{{ 'dashboard.expiryAlerts' | t }}</h3>
+              </div>
+              <div class="mini-list" style="padding:0 18px 12px">
+                @for (n of listSkeleton; track n) {
+                  <div class="item"><span class="grow skeleton" style="height:18px"></span></div>
+                }
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>{{ 'dashboard.recentSales' | t }}</h3>
+              </div>
+              <div class="mini-list" style="padding:0 18px 12px">
+                @for (n of listSkeleton; track n) {
+                  <div class="item"><span class="grow skeleton" style="height:36px"></span></div>
+                }
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h3>{{ 'dashboard.paymentMix' | t }}</h3>
+              </div>
+              <div class="card-pad">
+                <app-donut
+                  [segments]="paymentSkeleton()"
+                  [centerLabel]="'dashboard.collected' | t"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       }
     </div>
   `,
@@ -362,16 +488,67 @@ export default class DashboardPage {
   );
   private readonly settings = inject(SettingsStore);
   private readonly translations = inject(Translations);
-  /** The key figures the dashboard will show: 5 with the cost figures, 3 without. */
-  protected readonly kpiSkeleton = computed(() =>
-    this.session.can('inventory.cost') ? [1, 2, 3, 4, 5] : [1, 2, 3],
-  );
+  /**
+   * The key figures the dashboard will show, as placeholders with their label and caption: 5 with
+   * the cost figures, 3 without (QA-AUTH-5).
+   */
+  protected readonly kpiSkeleton = computed<StatSkeleton[]>(() => {
+    const change = { caption: 'dashboard.vsPrevious', change: 0 };
+    return [
+      { label: 'dashboard.sales', ...change },
+      ...(this.session.can('inventory.cost')
+        ? [
+            { label: 'dashboard.purchases', ...change },
+            { label: 'dashboard.grossProfit', ...change },
+          ]
+        : []),
+      { label: 'dashboard.transactions', ...change },
+      {
+        label: 'dashboard.lowStockItems',
+        caption: 'dashboard.outOfStock',
+        params: { count: 0 },
+        change: null,
+      },
+    ];
+  });
+  /** The four credit figures as placeholders: label and caption (with a count in front or not). */
+  protected readonly creditSkeleton = [
+    { label: 'dashboard.receivables', caption: 'dashboard.accountsOwing', count: true },
+    { label: 'dashboard.overdue', caption: 'dashboard.pastTerms', count: false },
+    { label: 'dashboard.pendingClaims', caption: 'dashboard.claimsUnpaid', count: true },
+    { label: 'dashboard.customerCredit', caption: 'dashboard.depositsHeld', count: false },
+  ];
+  /** Rows the dashboard's lists show at most (the API sends 5). */
+  protected readonly listSkeleton = [1, 2, 3, 4, 5];
+  /** Pharmacies whose credit figures this page has seen (or not) in an answer. */
+  private readonly creditSeen = signal<Record<string, boolean>>({});
+  /**
+   * Whether the loading page keeps room for the credit figures: the rule of the loaded page
+   * (`d.credit`) applied to this pharmacy's last answer, so the row neither vanishes nor appears
+   * when the figures arrive (QA-PERF-1b).
+   */
+  protected readonly creditExpected = computed(() => {
+    const tenant = this.session.tenant()?.uid;
+    const seen = tenant ? this.creditSeen()[tenant] : undefined;
+    return seen ?? rememberedCredit(tenant);
+  });
   protected readonly days = signal(30);
   protected readonly tones = ['tone-blue', 'tone-green', 'tone-purple', 'tone-orange', 'tone-teal'];
   protected readonly data = loaded<Dashboard>(() => ({
     path: '/dashboard',
     query: { days: this.days() },
   }));
+
+  constructor() {
+    effect(() => {
+      const d = this.data.value();
+      const tenant = untracked(() => this.session.tenant()?.uid);
+      if (!d || !tenant) return;
+      const has = !!d.credit;
+      rememberCredit(tenant, has);
+      untracked(() => this.creditSeen.update((seen) => ({ ...seen, [tenant]: has })));
+    });
+  }
 
   protected readonly moneyFormat = (value: number) => formatMoney(value, this.settings.currency());
   /** Always compact, for narrow cards: TZS 7.5K. */
@@ -412,6 +589,23 @@ export default class DashboardPage {
         ]
       : [];
   });
+  /** The donuts' legends while loading: the same lines, so the cards keep their height. */
+  protected readonly stockSkeleton = computed<DonutSegment[]>(() =>
+    [
+      'dashboard.inStock',
+      'dashboard.lowStock',
+      'dashboard.outOfStockLabel',
+      'dashboard.expiringSoon',
+    ].map((key) => ({ label: this.t(key), value: 0, color: 'transparent' })),
+  );
+  protected readonly paymentSkeleton = computed<DonutSegment[]>(() =>
+    ['CASH', 'MOBILE_MONEY', 'CARD'].map((method) => ({
+      label: this.translations.t('payment.' + method, undefined, humanize(method)),
+      value: 0,
+      color: 'transparent',
+      display: this.money(0),
+    })),
+  );
   protected readonly paymentSegments = computed<DonutSegment[]>(() =>
     (this.data.value()?.paymentMix ?? []).map((p) => ({
       label: this.translations.t('payment.' + p.method, undefined, humanize(p.method)),
