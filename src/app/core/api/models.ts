@@ -521,6 +521,9 @@ export interface StockSummary {
   expired: number;
   costValue: number;
   retailValue: number;
+  /** Batches held at no cost (a supplier's bonus) and their units (inventory.cost only). */
+  noCostBatches?: number;
+  noCostQuantity?: number;
 }
 
 export interface Batch {
@@ -656,6 +659,11 @@ export interface GoodsReceiptLine {
   /** unitCost in the base currency at the receipt's rate. */
   baseUnitCost: number;
   serialNumbers: string[];
+  /**
+   * Received at no cost (a supplier's bonus); sent only to those with inventory.cost (R5 stock,
+   * 6 Dec 2026).
+   */
+  noCost?: boolean;
 }
 
 export interface GoodsReceipt {
@@ -678,6 +686,9 @@ export interface GoodsReceipt {
   /** The invoice's input VAT, on top of the lines (in the receipt currency, and in the base). */
   vatTotal?: number;
   baseVatTotal?: number;
+  /** Lines received at no cost and their units (inventory.cost only). */
+  noCostLines?: number;
+  noCostQuantity?: number;
 }
 
 /* ---------- sales ---------- */
@@ -1360,6 +1371,47 @@ export interface Voucher {
   status: 'ACTIVE' | 'SPENT' | 'VOID';
   createdAt: string;
   createdBy: string;
+  /** The lost voucher this one was reissued for (owner's decision of 6 Dec 2026). */
+  replacesVoucherUid?: Uid | null;
+  /** The voucher reissued for this one when it was reported lost; this one is VOID. */
+  replacedByVoucherUid?: Uid | null;
+}
+
+/* ---------- debit notes (STD-2; owner's decisions of 24 Nov and 6 Dec 2026) ---------- */
+/** GET/POST /sales/{uid}/debit-notes: more charged to the sale's customer after the invoice. */
+export interface SaleDebitNote {
+  uid: Uid;
+  number: string;
+  saleUid: Uid;
+  saleNumber: string;
+  branchUid: Uid;
+  customerUid: Uid;
+  taxCategory: TaxCategory;
+  taxRatePercent: number;
+  net: number;
+  tax: number;
+  total: number;
+  reason: string;
+  fiscalStatus?: string | null;
+  fiscalReference?: string | null;
+  createdAt: IsoDateTime;
+}
+
+/** GET/POST /goods-receipts/{uid}/debit-notes: a supplier's extra charge on a goods receipt. */
+export interface SupplierDebitNote {
+  uid: Uid;
+  number: string;
+  goodsReceiptUid: Uid;
+  goodsReceiptNumber: string;
+  branchUid: Uid;
+  supplierUid: Uid;
+  supplierName: string;
+  supplierReference: string | null;
+  net: number;
+  vat: number;
+  total: number;
+  reason: string;
+  createdAt: IsoDateTime;
 }
 
 /* ---------- controlled drugs ---------- */

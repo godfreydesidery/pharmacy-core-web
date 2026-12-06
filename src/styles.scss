@@ -2,8 +2,23 @@
    own styles small; everything reusable lives here. */
 @use 'sass:meta';
 
+/* Until Inter arrives (font-display: swap, late on a slow phone), text is drawn in a local font
+   scaled to Inter's width and line metrics, so the swap does not re-wrap labels and move the page
+   (QA-PERF-1). The overrides are Inter's against Arial (the widely used Inter fallback values);
+   Roboto, Android's font, is close to Arial's width. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica'), local('Roboto');
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+
 :root {
-  --font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font:
+    'Inter Variable', 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
   --mono:
     'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
@@ -814,10 +829,23 @@ fieldset.consent legend {
   padding: 36px 12px;
   font-size: 13px;
 }
-/* While a list loads it keeps room for its rows, so the pager and what follows do not jump when
-   they arrive (QA-PERF-1). */
+/* While a list loads it keeps room for its rows, one placeholder of a row's height per row it will
+   show, so the pager and what follows do not jump when they arrive (QA-PERF-1). */
 .empty.busy {
-  min-height: min(60vh, 640px);
+  padding: 0;
+  text-align: left;
+}
+.skeleton-rows {
+  display: grid;
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  height: var(--row-h, 46px);
+  border-bottom: 1px solid var(--border);
+}
+.skeleton-row:last-child {
+  border-bottom: 0;
 }
 .empty b {
   display: block;

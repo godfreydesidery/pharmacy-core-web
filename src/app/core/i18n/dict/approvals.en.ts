@@ -30,6 +30,17 @@ export const APPROVALS_EN: Readonly<Record<string, string>> = {
   'approval.action.CREDIT_WRITE_OFF': "writing off a customer's debt",
   'approval.action.SHIFT_VARIANCE': 'closing this shift with a cash difference',
   'approval.action.TRANSFER_SHORTFALL': 'a transfer shortfall',
+  'approval.action.DEEP_PRICE':
+    'a price further below Normal Sale than the maximum discount, or a price of 0',
+  'approval.action.DEBIT_NOTE': 'this debit note',
+  'approval.action.CUSTOMER_DEPOSIT': 'keeping the excess of this payment as a deposit',
+  'approval.action.VOUCHER_REISSUE': 'reissuing a lost voucher',
+  'approval.action.FX_RATE_JUMP': 'an exchange rate far from the last one',
+  'approval.action.CONTROLLED_ADJUSTMENT': 'adding stock of a controlled medicine',
+  'approval.rateJump':
+    'The rate moves from {{previousRate}} to {{rate}}: a change of {{changePercent}}%, more than the {{maxChangePercent}}% allowed without approval.',
+  'approval.allBranchesRequired':
+    'This manager works at some branches only, so they cannot approve a change for every branch. Ask someone who works at all branches.',
   'controls.title': 'Approvals and controls',
   'controls.approvalLimit': 'Approval limit',
   'controls.approvalLimitHint':

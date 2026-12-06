@@ -81,6 +81,12 @@ export interface ReceivePaymentInput {
   allocateTo: string[];
   currency: string | null;
   exchangeRate: number | null;
+  /**
+   * Keep what is paid above the balance on the account as a deposit (owner's decision of 6 Dec
+   * 2026). Without it more than is owed is refused (422 payment_exceeds_balance); above the approval
+   * limit the deposit needs a manager (CUSTOMER_DEPOSIT).
+   */
+  deposit?: boolean;
 }
 
 export type CopayType = 'NONE' | 'PERCENT' | 'FIXED';

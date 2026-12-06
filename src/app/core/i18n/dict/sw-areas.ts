@@ -3,6 +3,7 @@
  * each new `<area>.sw.ts` here and its English pair in `en-areas.ts`.
  */
 import { APPROVALS_SW } from './approvals.sw';
+import { ROUND5_SW } from './round5.sw';
 import { REVIEW_SW } from './review.sw';
 import { DECISIONS_SW } from './decisions.sw';
 import { A11Y_SW } from './a11y.sw';
@@ -52,6 +53,7 @@ import { STATE_SW } from './state.sw';
 import { UX_SW } from './ux.sw';
 
 export const SW_AREAS: Readonly<Record<string, string>> = {
+  ...ROUND5_SW,
   ...DECISIONS_SW,
   ...A11Y_SW,
   ...UX_SW,

@@ -18,6 +18,12 @@ import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 import { Translations } from '../../core/i18n/translations.store';
 
+/**
+ * The API's default pharmacy.fx.max-rate-change-percent: past it a manual rate needs FX_RATE_JUMP.
+ * Only a hint: the API decides, and its approval names the limit in force (maxChangePercent).
+ */
+const FX_JUMP_HINT_PERCENT = 20;
+
 interface RateCard {
   code: string;
   latest: LatestRate | null;
@@ -177,6 +183,12 @@ interface RateCard {
             <span class="error">{{ m }}</span>
           }
           <span class="hint">{{ 'finance.baseUnitsPer1Foreign' | t }}</span>
+          @if (change(); as c) {
+            <span class="hint" [class.jump]="c.large" data-testid="fx-rate-change">{{
+              (c.large ? 'fx.changeLarge' : 'fx.change')
+                | t: { previous: (c.previous | num), percent: c.percent }
+            }}</span>
+          }
         </div>
       </form>
       <div footer>
@@ -208,6 +220,10 @@ interface RateCard {
         font-size: 12px;
         color: var(--muted);
       }
+      .hint.jump {
+        color: var(--amber, #b45309);
+        font-weight: 550;
+      }
     `,
   ],
 })
@@ -238,10 +254,37 @@ export default class FxRatesPage {
     effectiveOn: [isoDay(), Validators.required],
   });
 
+  private readonly formBase = signal('');
+  private readonly formRate = signal(0);
+
+  /**
+   * How far the rate typed is from the rate in force, so a big jump is no surprise: a manual rate
+   * more than the API's limit away (20% unless the server is set otherwise) needs a manager's
+   * approval, FX_RATE_JUMP, asked when it is saved (owner's decision of 6 Dec 2026, QA-FX-1).
+   */
+  protected readonly change = computed(() => {
+    const previous = this.cards().find((c) => c.code === this.formBase())?.latest?.rate;
+    const rate = this.formRate();
+    if (!previous || !(rate > 0)) {
+      return null;
+    }
+    const percent = Math.round(((rate - previous) / previous) * 1000) / 10;
+    if (percent === 0) {
+      return null;
+    }
+    return {
+      previous,
+      percent: `${percent > 0 ? '+' : ''}${percent}`,
+      large: Math.abs(percent) > FX_JUMP_HINT_PERCENT,
+    };
+  });
+
   constructor() {
     effect(() => {
       void this.loadCards(this.foreign());
     });
+    this.form.controls.base.valueChanges.subscribe((v) => this.formBase.set(v));
+    this.form.controls.rate.valueChanges.subscribe((v) => this.formRate.set(Number(v) || 0));
   }
 
   protected err(name: string): string | null {
@@ -250,6 +293,8 @@ export default class FxRatesPage {
 
   protected openForm(): void {
     this.form.reset({ base: this.foreign()[0] ?? '', rate: 0, effectiveOn: isoDay() });
+    this.formBase.set(this.form.controls.base.value);
+    this.formRate.set(0);
     this.open.set(true);
   }
 

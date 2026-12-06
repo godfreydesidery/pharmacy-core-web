@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ApiError } from '../../core/api/api-error';
 import { Api } from '../../core/api/api.service';
 import { StaleRecordService, ifMatch } from '../../core/api/concurrency';
 import { Customer } from '../../core/api/models';
@@ -15,10 +16,11 @@ import {
   WHOLE_STATEMENT,
 } from '../../core/api/credit.models';
 import { loaded } from '../../core/data/data';
-import { convertMoney, roundMoney } from '../../core/format/format';
+import { convertMoney, formatMoney, roundMoney } from '../../core/format/format';
 import { SettingsStore } from '../../core/format/settings.store';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
+import { ConfirmService } from '../../core/ui/confirm';
 import { CurrencyRateComponent } from '../../core/ui/currency-rate.component';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
@@ -286,8 +288,10 @@ const METHODS = ['CASH', 'CARD', 'MOBILE_MONEY', 'BANK_TRANSFER', 'CHEQUE'];
           <app-field [label]="'receivables.amount' | t" [error]="err('amount')">
             <input class="input" type="number" min="0" step="any" formControlName="amount" />
           </app-field>
-          <app-field [label]="'receivables.method' | t">
-            <select class="select" formControlName="method">
+          <app-field [label]="'receivables.method' | t" [error]="err('method')" [required]="true">
+            <!-- No default (owner's decision of 6 Dec 2026): the person says how it was paid. -->
+            <select class="select" formControlName="method" data-testid="payment-method">
+              <option value="" disabled>{{ 'receivables.chooseMethod' | t }}</option>
               @for (m of methods; track m) {
                 <option [value]="m">{{ m | label }}</option>
               }
@@ -340,9 +344,17 @@ const METHODS = ['CASH', 'CARD', 'MOBILE_MONEY', 'BANK_TRANSFER', 'CHEQUE'];
               }
             </div>
             @if (overpay() > 0) {
-              <small class="note"
-                >{{ overpay() | money }} {{ 'receivables.moreThanIsOwedStays' | t }}</small
-              >
+              <label class="check deposit" data-testid="payment-deposit">
+                <input
+                  type="checkbox"
+                  [checked]="keepDeposit()"
+                  (change)="keepDeposit.set(!keepDeposit())"
+                />
+                {{ 'receivables.keepAsDeposit' | t: { amount: (overpay() | money) } }}
+              </label>
+              <small class="note">{{
+                (keepDeposit() ? 'receivables.depositHint' : 'receivables.overpayRefused') | t
+              }}</small>
             }
           </div>
         </form>
@@ -579,6 +591,7 @@ export default class CustomerAccountPage {
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
   private readonly settings = inject(SettingsStore);
+  private readonly confirm = inject(ConfirmService);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly labels = ENTRY_LABELS;
   protected readonly methods = METHODS;
@@ -620,12 +633,14 @@ export default class CustomerAccountPage {
   protected readonly busy = signal(false);
   protected readonly holdReason = signal('');
   protected readonly chosen = signal<string[]>([]);
+  /** Keep the part paid above the balance on the account as a deposit. */
+  protected readonly keepDeposit = signal(false);
   protected readonly currency = signal('');
   protected readonly rate = signal(1);
 
   protected readonly payment = this.fb.group({
     amount: [0, [Validators.required, Validators.min(0.01)]],
-    method: ['CASH'],
+    method: ['', Validators.required],
     reference: [''],
     date: [today()],
   });
@@ -701,8 +716,9 @@ export default class CustomerAccountPage {
 
   protected openPayment(): void {
     const owed = Math.max(0, this.account.value()?.balance ?? 0);
-    this.payment.reset({ amount: owed, method: 'CASH', reference: '', date: today() });
+    this.payment.reset({ amount: owed, method: '', reference: '', date: today() });
     this.amount.set(owed);
+    this.keepDeposit.set(false);
     this.chosen.set([]);
     this.currency.set(this.settings.currency());
     this.rate.set(1);
@@ -789,7 +805,7 @@ export default class CustomerAccountPage {
   }
 
   protected async receive(): Promise<void> {
-    if (!validate(this.payment)) {
+    if (this.busy() || !validate(this.payment)) {
       return;
     }
     const v = this.payment.getRawValue();
@@ -802,12 +818,10 @@ export default class CustomerAccountPage {
       allocateTo: this.chosen(),
       currency: this.foreign() ? this.currency() : null,
       exchangeRate: this.foreign() ? this.rate() : null,
+      ...(this.keepDeposit() && this.overpay() > 0 ? { deposit: true } : {}),
     };
     await this.run(async () => {
-      const entry = await this.api.post<EntryView>('/receivables/payments', body, {
-        silent: true,
-        noBranch: true,
-      });
+      const entry = await this.sendPayment(body);
       const settled = entry.allocations.map((a) => a.reference).join(', ');
       this.toasts.success(
         settled
@@ -819,6 +833,47 @@ export default class CustomerAccountPage {
       );
       this.paying.set(false);
     }, this.payment);
+  }
+
+  /**
+   * Sends the payment. More than the customer owes is refused unless kept as a deposit (422
+   * payment_exceeds_balance): the person is asked whether to keep the excess, and if so it goes
+   * again with `deposit: true` (above the approval limit a manager approves it, CUSTOMER_DEPOSIT,
+   * through the interceptor). Declined, the refusal shows on the amount.
+   */
+  private async sendPayment(body: ReceivePaymentInput): Promise<EntryView> {
+    const post = (sent: ReceivePaymentInput) =>
+      this.api.post<EntryView>('/receivables/payments', sent, { silent: true, noBranch: true });
+    try {
+      return await post(body);
+    } catch (failure) {
+      const error = ApiError.from(failure);
+      if (error.reason !== 'payment_exceeds_balance' || body.deposit) {
+        throw failure;
+      }
+      const currency = String(error.extras['currency'] ?? this.settings.currency());
+      const money = (name: string) => formatMoney(Number(error.extras[name] ?? 0), currency);
+      const keep = await this.confirm.ask({
+        icon: 'question',
+        title: this.translations.t('receivables.depositAsk.title'),
+        text: this.translations.t('receivables.depositAsk.text', {
+          excess: money('excess'),
+          customer: this.account.value()?.customerName ?? '',
+        }),
+        details: [
+          { label: this.translations.t('receivables.depositAsk.balance'), value: money('balance') },
+          { label: this.translations.t('receivables.depositAsk.amount'), value: money('amount') },
+          { label: this.translations.t('receivables.depositAsk.excess'), value: money('excess') },
+        ],
+        confirmText: this.translations.t('receivables.depositAsk.ok'),
+        cancelText: this.translations.t('receivables.depositAsk.no'),
+      });
+      if (!keep) {
+        throw failure;
+      }
+      this.keepDeposit.set(true);
+      return post({ ...body, deposit: true });
+    }
   }
 
   protected async writeOff(): Promise<void> {

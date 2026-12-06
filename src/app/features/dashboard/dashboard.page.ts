@@ -53,19 +53,6 @@ const METHOD_COLORS: Record<string, string> = {
       <app-setup-checklist />
       <app-roles-notice />
 
-      @if (pendingTransfers(); as n) {
-        <a
-          class="notice tone-amber mb"
-          style="display:flex;align-items:center;gap:8px"
-          routerLink="/inventory/transfers"
-        >
-          <app-icon name="transfer" [size]="16" />
-          {{ 'ui.transfers.incomingWaiting' | t: { count: n } }}
-          <span class="grow"></span>
-          <b>{{ 'ui.transfers.open' | t }}</b>
-        </a>
-      }
-
       @if (data.value(); as d) {
         <div class="grid kpis mb">
           <app-stat
@@ -153,6 +140,21 @@ const METHOD_COLORS: Record<string, string> = {
               [caption]="'dashboard.depositsHeld' | t"
             />
           </div>
+        }
+
+        <!-- Below the key figures, not above them: a notice that arrives after the page would
+             push every figure down (QA-PERF-1). -->
+        @if (pendingTransfers(); as n) {
+          <a
+            class="notice tone-amber mb"
+            style="display:flex;align-items:center;gap:8px"
+            routerLink="/inventory/transfers"
+          >
+            <app-icon name="transfer" [size]="16" />
+            {{ 'ui.transfers.incomingWaiting' | t: { count: n } }}
+            <span class="grow"></span>
+            <b>{{ 'ui.transfers.open' | t }}</b>
+          </a>
         }
 
         <div class="grid dash mb">
@@ -315,18 +317,26 @@ const METHOD_COLORS: Record<string, string> = {
       } @else {
         <!-- The same shapes as the loaded page, so it does not jump when the figures arrive
              (QA-PERF-1). -->
-        <div class="grid kpis mb">
-          @for (n of [1, 2, 3, 4, 5]; track n) {
-            <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
-          }
-        </div>
         @if (!data.error()) {
+          <!-- As many key figures as will come: purchases and gross profit only for those who
+               see costs (QA-AUTH-5), then the four credit figures every dashboard has. -->
+          <div class="grid kpis mb" data-testid="dashboard-skeleton">
+            @for (n of kpiSkeleton(); track n) {
+              <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
+            }
+          </div>
+          <div class="grid kpis mb credit-kpis">
+            @for (n of [1, 2, 3, 4]; track n) {
+              <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
+            }
+          </div>
           <div class="card card-pad mb" style="min-height: 340px">
             <div class="skeleton" style="height: 300px"></div>
           </div>
         }
         <app-empty
           [for]="data"
+          [rows]="6"
           icon="chart"
           [title]="'dashboard.unavailable' | t"
           [text]="data.error()?.message ?? ''"
@@ -352,6 +362,10 @@ export default class DashboardPage {
   );
   private readonly settings = inject(SettingsStore);
   private readonly translations = inject(Translations);
+  /** The key figures the dashboard will show: 5 with the cost figures, 3 without. */
+  protected readonly kpiSkeleton = computed(() =>
+    this.session.can('inventory.cost') ? [1, 2, 3, 4, 5] : [1, 2, 3],
+  );
   protected readonly days = signal(30);
   protected readonly tones = ['tone-blue', 'tone-green', 'tone-purple', 'tone-orange', 'tone-teal'];
   protected readonly data = loaded<Dashboard>(() => ({

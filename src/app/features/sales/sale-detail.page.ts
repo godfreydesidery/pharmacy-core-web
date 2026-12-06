@@ -11,13 +11,20 @@ import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { ToastService } from '../../core/ui/toast.service';
 import { ReceiptComponent } from '../pos/receipt.component';
+import { SaleDebitNotesComponent } from '../finance/debit-notes';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
 
 type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
 
 @Component({
   selector: 'app-sale-detail',
-  imports: [TranslatePipe, ...SHARED, ReceiptComponent, AttachmentsComponent],
+  imports: [
+    TranslatePipe,
+    ...SHARED,
+    ReceiptComponent,
+    AttachmentsComponent,
+    SaleDebitNotesComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -298,6 +305,10 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
             </div>
           </div>
         }
+
+        <!-- Charged to the customer after the invoice (web#76): finance.view reads, finance.manage
+             issues. -->
+        <app-sale-debit-notes class="no-print" [sale]="s" />
 
         <!-- A sale's files are its prescription scans: health data (health.view). -->
         @if (session.can('health.view')) {

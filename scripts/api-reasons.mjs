@@ -80,7 +80,7 @@ for (const file of javaFiles(api)) {
   );
   const calls = [
     // Refusal.invalid("reason", …), Refusal.locked(…), …
-    /Refusal\.(?:invalid|notFound|conflict|forbidden|unauthenticated|locked)\s*\(/g,
+    /Refusal\.(?:invalid|notFound|conflict|forbidden|unauthenticated|locked|busy|unavailable)\s*\(/g,
     // new Refusal(RefusalKind.X, "reason", …): skip the kind, read the second argument
     /new\s+Refusal\s*\(\s*RefusalKind\.\w+\s*,/g,
     // SmtpRules: new Refused("reason", field, problem)
@@ -119,7 +119,14 @@ for (const file of javaFiles(api)) {
   }
   // REASON constants used through another class (SmsCap.REASON, CreditLimits.REASON)
   for (const [name, value] of constants) if (name === 'REASON') add(value);
-  // Refusal.tooManyRequests and Refusal.malformed carry fixed reasons.
+  // Refusal.tooManyRequests("reason", detail, field, seconds) names its own reason (such as
+  // voucher_attempts_exceeded); the two-argument form, whose first argument is the detail, carries
+  // too_many_requests. Refusal.malformed carries a fixed reason.
+  for (const match of text.matchAll(/Refusal\.tooManyRequests\s*\(/g)) {
+    const open = match.index + match[0].length - 1;
+    const named = /^"([a-z][a-z0-9_]*)"$/.exec(firstArgument(text, open).trim());
+    if (named) add(named[1], paramsIn(statement(text, match.index)));
+  }
   if (/Refusal\.tooManyRequests\s*\(/.test(text)) add('too_many_requests');
   if (/Refusal\.malformed\s*\(/.test(text)) add('malformed_request');
 }

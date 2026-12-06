@@ -138,6 +138,7 @@
     "adapter_unavailable": [],
     "admin_role_fixed": [],
     "adverse_reaction_not_found": [],
+    "all_branches_required": [],
     "already_a_member": [],
     "already_closed": [],
     "already_received": [],
@@ -240,6 +241,9 @@
       "currency"
     ],
     "debit_note_needs_customer": [],
+    "debit_note_on_returned_sale": [
+      "saleNumber"
+    ],
     "delivery_not_found": [],
     "destruction_not_found": [],
     "direct_creation_disabled": [],
@@ -251,6 +255,10 @@
     "duplicate_code": [],
     "duplicate_credit_note": [
       "number"
+    ],
+    "duplicate_debit_note": [
+      "number",
+      "supplierReference"
     ],
     "duplicate_email": [],
     "duplicate_gtin": [],
@@ -268,6 +276,7 @@
     "duplicate_voucher": [],
     "email_taken": [],
     "empty_file": [],
+    "erase_failed": [],
     "erase_refused": [],
     "erased": [],
     "exchange_rate_mismatch": [],
@@ -418,6 +427,14 @@
     "invalid_username": [],
     "invalid_valid_until": [],
     "invalid_value": [],
+    "invalid_vat_amount": [
+      "max",
+      "maxRatePercent"
+    ],
+    "invalid_vat_rate": [
+      "max",
+      "min"
+    ],
     "invalid_vrn": [],
     "invalid_warranty_months": [],
     "invalid_within_days": [],
@@ -494,6 +511,15 @@
     ],
     "payer_not_found": [],
     "payment_declined": [],
+    "payment_exceeds_balance": [
+      "amount",
+      "balance",
+      "currency",
+      "excess"
+    ],
+    "payment_method_required": [
+      "methods"
+    ],
     "payment_mismatch": [
       "amount",
       "method"
@@ -539,6 +565,7 @@
     "price_list_target": [],
     "price_plan_not_allowed": [],
     "price_plan_not_found": [],
+    "prices_busy": [],
     "product_inactive": [
       "product"
     ],
@@ -554,6 +581,11 @@
     "rate_out_of_range": [],
     "reason_required": [],
     "reauthentication_required": [],
+    "receipt_cost_not_exact": [
+      "batch",
+      "batchUnitCost",
+      "product"
+    ],
     "receipt_supplier_mismatch": [],
     "receiver_is_sender": [],
     "recipe_mismatch": [],
@@ -617,6 +649,7 @@
     "serials_mismatch": [],
     "serials_not_tracked": [],
     "serious_reason_required": [],
+    "server_busy": [],
     "session_expired": [],
     "session_idle": [
       "idleMinutes"
@@ -674,6 +707,10 @@
     "two_factor_required_by_pharmacy": [],
     "two_factor_setup_required": [],
     "unauthenticated": [],
+    "units_per_pack_too_large": [
+      "maxUnitsPerPack",
+      "unitsPerPack"
+    ],
     "unknown_category": [],
     "unknown_provider": [],
     "unknown_template": [],
@@ -689,6 +726,10 @@
     "value_out_of_range": [],
     "vat_exceeds_amount": [],
     "vat_not_registered": [],
+    "voucher_attempts_exceeded": [
+      "limit",
+      "windowMinutes"
+    ],
     "voucher_code_required": [],
     "voucher_expired": [],
     "voucher_not_active": [],
@@ -697,6 +738,10 @@
     "vrn_required": [],
     "weak_password": [
       "maxLength"
+    ],
+    "weak_voucher_code": [
+      "minLength",
+      "rule"
     ],
     "webhook_limit": [],
     "webhook_not_found": [],

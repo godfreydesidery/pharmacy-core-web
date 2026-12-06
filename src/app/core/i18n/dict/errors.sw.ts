@@ -168,7 +168,8 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.busy_try_again':
     'Droo nyingine ilikuwa ikitumia bidhaa au akaunti hiyo hiyo; jaribu tena.',
   'errors.idempotency_in_progress': 'Ombi hili bado linashughulikiwa; subiri kidogo.',
-  'errors.idempotency_key_reused': 'Ombi hili lilishatumwa likiwa na taarifa tofauti; lianze upya.',
+  'errors.idempotency_key_reused':
+    'Ombi hili lilishatumwa likiwa na taarifa tofauti, au kutoka tawi jingine; funga fomu na ulianze upya.',
   'errors.invalid_idempotency_key':
     'Ombi halikuweza kutumwa kwa usalama; pakia ukurasa upya kisha ujaribu tena.',
   'errors.method_not_allowed': 'Kitendo hiki hakipatikani.',

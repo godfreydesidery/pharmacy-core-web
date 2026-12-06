@@ -11,8 +11,9 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { SILENT } from '../api/api.interceptor';
 import { Api, apiUrl, toParams } from '../api/api.service';
+import { approvalText } from '../i18n/approval-text';
 import { TranslatePipe } from '../i18n/t.pipe';
-import { Translations } from '../i18n/translations.store';
+import { Params, Translations } from '../i18n/translations.store';
 import { ManagerApprovalService } from '../session/manager-approval';
 import { SessionStore } from '../session/session.store';
 import { IconComponent } from './icon.component';
@@ -66,6 +67,12 @@ export interface ImportReport {
    */
   approvals?: ImportApproval[];
 }
+
+/**
+ * Another change held the records the import needed (QA-PRICE-7): `prices_busy` for prices,
+ * `busy_try_again` for any other lost lock. Nothing was saved; the same file may go again.
+ */
+const BUSY_REASONS = new Set(['prices_busy', 'busy_try_again']);
 
 /** The most items an approval row names; the rest are counted. */
 const ROW_ITEMS = 3;
@@ -148,6 +155,16 @@ export function onlyApprovals(report: ImportReport | null): boolean {
             <div class="notice tone-amber" data-testid="import-approval">
               <app-icon name="alert" />
               {{ 'ui.import.approvalNeeded' | t }}
+            </div>
+          } @else if (onlyBusy()) {
+            <!-- Another change held the same records (prices_busy, busy_try_again): nothing was
+                 saved, and the same file may go through a moment later. -->
+            <div class="notice tone-amber" data-testid="import-busy">
+              <app-icon name="alert" />
+              {{ 'ui.import.busy' | t }}
+              <button class="btn sm" type="button" data-testid="import-recheck" (click)="recheck()">
+                <app-icon name="refresh" [size]="14" /> {{ 'ui.import.checkAgain' | t }}
+              </button>
             </div>
           } @else {
             <div class="notice tone-amber" data-testid="import-problems">
@@ -261,6 +278,12 @@ export class ImportComponent {
   readonly step2 = input('ui.import.step2');
   /** A small button, for a table row. */
   readonly small = input(false);
+  /**
+   * Records that apply at every branch (products, price lists): the import, its check and its
+   * approvals name no branch, so an approval comes from someone who works at every branch, or the
+   * owner alone may give it (QA-APPR-4, web#93; api#149).
+   */
+  readonly noBranch = input(false);
   /** After rows were saved, so the list can reload. */
   readonly imported = output<ImportReport>();
 
@@ -284,7 +307,9 @@ export class ImportComponent {
   protected problemText(problem: ImportProblem): string {
     const approval = problem.approval;
     if (!approval) {
-      return problem.message;
+      return BUSY_REASONS.has(problem.reason)
+        ? this.translations.t(`errors.${problem.reason}`, undefined, problem.message)
+        : problem.message;
     }
     if (problem.reason === 'approval_invalid') {
       return this.translations.t('errors.approval_invalid', undefined, problem.message);
@@ -306,9 +331,14 @@ export class ImportComponent {
    * reference; empty when it names neither.
    */
   protected approvalSubject(approval: ImportApproval): string {
-    const items = approval.items ?? [];
+    // The API words them in English around the medicines' names (QA-I18N-2): shown in the user's
+    // language, while the approval is still asked for the API's own reference.
+    const lang = this.translations.lang();
+    const t = (key: string, params?: Params, fallback?: string) =>
+      this.translations.t(key, params, fallback);
+    const items = (approval.items ?? []).map((item) => approvalText(item, lang, t));
     if (!items.length) {
-      return approval.reference ?? '';
+      return approvalText(approval.reference ?? '', lang, t);
     }
     const more = Math.max(approval.itemCount ?? items.length, items.length) - ROW_ITEMS;
     const shown = items.slice(0, ROW_ITEMS).join('; ');
@@ -344,6 +374,20 @@ export class ImportComponent {
     }
   }
 
+  /** Every problem is another change holding the same records: the file may simply go again. */
+  protected readonly onlyBusy = computed(() => {
+    const r = this.report();
+    return !!r && r.problems.length > 0 && r.problems.every((p) => BUSY_REASONS.has(p.reason));
+  });
+
+  /** Checks the same file again, after a busy refusal. */
+  protected async recheck(): Promise<void> {
+    const chosen = this.file();
+    if (chosen && !this.busy()) {
+      await this.check(chosen);
+    }
+  }
+
   /** A chosen file is checked at once; nothing is saved. */
   protected async picked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -352,6 +396,10 @@ export class ImportComponent {
     if (!chosen) {
       return;
     }
+    await this.check(chosen);
+  }
+
+  private async check(chosen: File): Promise<void> {
     this.file.set(chosen);
     this.report.set(null);
     this.failure.set(null);
@@ -436,8 +484,12 @@ export class ImportComponent {
       form,
       // Several approvals go in one list header, as for any request that needs two.
       approvals.length
-        ? { silent: true, headers: { 'X-Approval': approvals.join(', ') } }
-        : { silent: true },
+        ? {
+            silent: true,
+            noBranch: this.noBranch(),
+            headers: { 'X-Approval': approvals.join(', ') },
+          }
+        : { silent: true, noBranch: this.noBranch() },
     );
   }
 }

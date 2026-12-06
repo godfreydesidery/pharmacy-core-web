@@ -174,7 +174,7 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.busy_try_again': 'Another till was using the same stock or account; try again.',
   'errors.idempotency_in_progress': 'This request is still being processed; wait a moment.',
   'errors.idempotency_key_reused':
-    'This request was already sent with different details; start it again.',
+    'This request was already sent with different details, or from another branch; close the form and start it again.',
   'errors.invalid_idempotency_key':
     'The request could not be sent safely; reload the page and try again.',
   'errors.method_not_allowed': 'This action is not available.',

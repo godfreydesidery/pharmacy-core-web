@@ -28,6 +28,7 @@ import { isoDay } from '../../core/format/format';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { guardUnsavedWork } from '../../core/session/leave-guard';
+import { ApiError } from '../../core/api/api-error';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { LookupComponent } from '../../core/ui/lookup.component';
 import { TRACKING_MODES, defaultTracking, parseSerials } from '../../core/ui/product-types';
@@ -189,6 +190,12 @@ type ReceiptLine = FormGroup<{
                               line.controls.batchNumber.touched && line.controls.batchNumber.invalid
                             "
                           />
+                          @if (line.controls.batchNumber.errors?.['api']; as m) {
+                            <!-- Such as receipt_cost_not_exact: receive under another batch. -->
+                            <small class="error block batch-error" data-testid="batch-error">{{
+                              m
+                            }}</small>
+                          }
                         }
                       </td>
                       <td>
@@ -314,6 +321,13 @@ type ReceiptLine = FormGroup<{
     </div>
   `,
   styles: `
+    .batch-error {
+      max-width: 220px;
+      margin-top: 4px;
+      white-space: normal;
+      color: var(--red);
+      font-size: 11.5px;
+    }
     .serial-row td {
       padding-top: 0;
       border-top: 0;
@@ -607,7 +621,10 @@ export default class ReceiptFormPage implements OnInit {
       this.unsaved.done();
       await this.router.navigate(['/purchasing/receipts', receipt.uid]);
     } catch (failure) {
-      if (!applyApiError(this.form, failure)) {
+      const onField = applyApiError(this.form, failure);
+      // A batch whose average cost would not be exact (receipt_cost_not_exact) is shown on its
+      // batch number, which may be far down a long receipt: said in a toast as well.
+      if (!onField || ApiError.from(failure).reason === 'receipt_cost_not_exact') {
         this.toasts.error((failure as Error).message);
       }
     } finally {

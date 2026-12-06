@@ -8,11 +8,13 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { Injector, inject } from '@angular/core';
-import { Observable, catchError, from, map, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, from, map, switchMap, throwError, timer } from 'rxjs';
+import { SettingsStore } from '../format/settings.store';
+import { formatMoney } from '../format/format';
 import { ConfirmIdentityService } from '../session/confirm-identity';
-import { ManagerApprovalService } from '../session/manager-approval';
+import { ManagerApprovalService, RateJump } from '../session/manager-approval';
 import { OpenShiftService } from '../session/open-shift';
-import { Translations } from '../i18n/translations.store';
+import { Params, Translations } from '../i18n/translations.store';
 import { SessionStore } from '../session/session.store';
 import { SignOutService } from '../session/sign-out';
 import { ToastService } from '../ui/toast.service';
@@ -29,6 +31,13 @@ const CONFIRMED = new HttpContextToken<boolean>(() => false);
 const SHIFT_OPENED = new HttpContextToken<boolean>(() => false);
 /** The actions a manager already approved for this request: never asked for twice. */
 const APPROVED = new HttpContextToken<readonly string[]>(() => []);
+/** Already sent again after 409 prices_busy: a second refusal is shown, not retried. */
+const RETRIED_BUSY = new HttpContextToken<boolean>(() => false);
+/** The caller shows the success envelope's `warnings` itself: no warning toast. */
+export const OWN_WARNINGS = new HttpContextToken<boolean>(() => false);
+
+/** The longest the interceptor waits before sending a busy request again (Retry-After). */
+const MAX_BUSY_WAIT_SECONDS = 3;
 
 export const API_PREFIX = '/api/';
 
@@ -41,7 +50,7 @@ const APPROVAL_HEADER = 'X-Approval';
  * after "Confirm it is you") is recorded once. POST /sales carries its own key in the body.
  */
 const IDEMPOTENT =
-  /^\/api\/v1\/(receivables\/(payments|write-offs)|finance\/supplier-payments|expenses|sales\/[^/]+\/returns|sales\/returns\/[^/]+\/lines\/[^/]+\/release|vouchers(\/[^/]+\/void)?|stock\/(adjustments|opening)|transfers(\/[^/]+\/receive)?|insurance\/remittances|goods-receipts|destructions|supplier-returns(\/[^/]+\/credit-note)?|pos\/payment-requests)$/;
+  /^\/api\/v1\/(receivables\/(payments|write-offs)|finance\/supplier-payments|expenses|sales\/[^/]+\/returns|sales\/returns\/[^/]+\/lines\/[^/]+\/release|vouchers(\/[^/]+\/(void|reissue))?|stock\/(adjustments|opening)|transfers(\/[^/]+\/receive)?|insurance\/remittances|goods-receipts|destructions|supplier-returns(\/[^/]+\/credit-note)?|pos\/payment-requests)$/;
 
 /**
  * A save sent with `If-Match` that crossed someone else's change (412, or the product's 409
@@ -55,6 +64,20 @@ function explainedByForm(request: HttpRequest<unknown>, error: ApiError): boolea
 interface Envelope {
   success: boolean;
   data: unknown;
+  /** Saved, with something to know (owner's pricing decisions of 6 Dec 2026): `below_cost`. */
+  warnings?: ApiWarning[];
+}
+
+/** One of a success envelope's `warnings`: saved, but worth knowing, such as a price below cost. */
+export interface ApiWarning {
+  reason: string;
+  message?: string;
+  field?: string | null;
+  productUid?: string | null;
+  product?: string | null;
+  plan?: string | null;
+  price?: number | null;
+  cost?: number | null;
 }
 
 function isEnvelope(body: unknown): body is Envelope {
@@ -106,17 +129,34 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
     headers = headers.set('X-Branch-Id', branch.uid);
   }
 
-  const unwrap = map((event: HttpEvent<unknown>) =>
-    event instanceof HttpResponse && isEnvelope(event.body)
-      ? event.clone({ body: event.body.data })
-      : event,
-  );
+  // A save the API accepted with warnings (a price below cost) says so, in the user's language,
+  // whichever page sent it: every save shows them without each page knowing about them.
+  const warn = (warnings: unknown, attempt: HttpRequest<unknown>): void => {
+    if (!Array.isArray(warnings) || !warnings.length || attempt.context.get(OWN_WARNINGS)) {
+      return;
+    }
+    const currency = injector.get(SettingsStore).currency();
+    toasts.warning(
+      warningText(warnings as ApiWarning[], currency, (key, params, fallback) =>
+        translations.t(key, params, fallback),
+      ),
+    );
+  };
+
+  const unwrap = (attempt: HttpRequest<unknown>) =>
+    map((event: HttpEvent<unknown>) => {
+      if (event instanceof HttpResponse && isEnvelope(event.body)) {
+        warn(event.body.warnings, attempt);
+        return event.clone({ body: event.body.data });
+      }
+      return event;
+    });
 
   // Sends the request; after "Confirm it is you" or a manager's approval it is sent again through
   // here, so a refusal of the second attempt is handled (and shown) like any other.
   const send = (attempt: HttpRequest<unknown>): Observable<HttpEvent<unknown>> =>
     next(attempt).pipe(
-      unwrap,
+      unwrap(attempt),
       catchError((failure: unknown) =>
         // A file download's refusal arrives as a Blob: read its problem first, so its reason
         // and words are shown like any other refusal's.
@@ -172,6 +212,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
       const items = Array.isArray(error.extras['items'])
         ? (error.extras['items'] as unknown[]).map(String)
         : null;
+      const rateJump = rateJumpOf(error);
       return from(
         injector.get(ManagerApprovalService).ask({
           action,
@@ -182,6 +223,7 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
           ...(items?.length
             ? { items, itemCount: Number(error.extras['itemCount'] ?? items.length) }
             : {}),
+          ...(rateJump ? { rateJump } : {}),
         }),
       ).pipe(
         switchMap((token) => {
@@ -196,6 +238,19 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
             }),
           );
         }),
+      );
+    }
+    if (
+      error.reason === 'prices_busy' &&
+      !attempt.context.get(RETRIED_BUSY) &&
+      (attempt.method === 'PUT' || attempt.method === 'DELETE')
+    ) {
+      // Another price change for the same medicines was still saving and nothing was written
+      // (409, Retry-After): a PUT or DELETE says the whole state it wants, so sending it once more
+      // after the wait cannot do it twice. A POST is never repeated here; its page says to try again.
+      const wait = Math.min(Math.max(error.retryAfterSeconds ?? 1, 1), MAX_BUSY_WAIT_SECONDS);
+      return timer(wait * 1000).pipe(
+        switchMap(() => send(attempt.clone({ context: attempt.context.set(RETRIED_BUSY, true) }))),
       );
     }
     const signingIn = attempt.url.includes('/auth/sign-in');
@@ -217,6 +272,54 @@ export const apiInterceptor: HttpInterceptorFn = (request, next) => {
 
   return send(request.clone({ headers }));
 };
+
+/** FX_RATE_JUMP's members, when the refusal carries them all. */
+function rateJumpOf(error: ApiError): RateJump | null {
+  const e = error.extras;
+  const names = ['previousRate', 'rate', 'changePercent', 'maxChangePercent'] as const;
+  if (
+    !names.every((name) => e[name] !== undefined && e[name] !== null && !isNaN(Number(e[name])))
+  ) {
+    return null;
+  }
+  return {
+    previousRate: Number(e['previousRate']),
+    rate: Number(e['rate']),
+    changePercent: Number(e['changePercent']),
+    maxChangePercent: Number(e['maxChangePercent']),
+  };
+}
+
+/**
+ * The words of a save's warnings: the first in full (`warnings.<reason>`, with the product, price,
+ * cost and plan it names), and how many more. A reason the web does not know keeps the API's
+ * sentence.
+ */
+export function warningText(
+  warnings: readonly ApiWarning[],
+  currency: string,
+  t: (key: string, params?: Params, fallback?: string) => string,
+): string {
+  const first = warnings[0];
+  const params: Params = {
+    product: first.product ?? '',
+    plan: first.plan ?? '',
+    price:
+      first.price === null || first.price === undefined ? '' : formatMoney(first.price, currency),
+    cost: first.cost === null || first.cost === undefined ? '' : formatMoney(first.cost, currency),
+  };
+  const key = `warnings.${first.reason}${first.plan ? '.plan' : ''}`;
+  const fallback = first.message ?? t('warnings.generic');
+  let text = t(
+    key,
+    params,
+    first.plan ? t(`warnings.${first.reason}`, params, fallback) : fallback,
+  );
+  if (warnings.length > 1) {
+    text = `${text} ${t('warnings.more', { count: warnings.length - 1 })}`;
+  }
+  return text;
+}
 
 /** The failure with its Blob body read as the problem JSON it holds (or no body if it is not). */
 async function problemOfBlob(failure: HttpErrorResponse): Promise<HttpErrorResponse> {

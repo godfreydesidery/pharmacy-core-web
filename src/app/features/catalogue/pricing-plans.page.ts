@@ -214,6 +214,7 @@ const PLAN_FILTER = {
                   <app-import
                     [path]="'/price-lists/' + c.uid + '/import'"
                     permission="catalogue.manage"
+                    [noBranch]="true"
                     (imported)="refresh()"
                   />
                   <button class="btn" type="button" (click)="templateAll(c)">

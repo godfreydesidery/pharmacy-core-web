@@ -78,7 +78,15 @@ import { Translations } from '../../core/i18n/translations.store';
                 [hint]="s.costValue | money"
                 icon="wallet"
                 tone="blue"
-                [caption]="('ui.l.retailSp' | t) + (s.retailValue | money)"
+                [caption]="
+                  ('ui.l.retailSp' | t) +
+                  (s.retailValue | money) +
+                  (s.noCostBatches
+                    ? ' · ' +
+                      ('stock.noCost.caption'
+                        | t: { batches: s.noCostBatches, units: s.noCostQuantity ?? 0 })
+                    : '')
+                "
               />
             }
             <app-stat
@@ -102,6 +110,13 @@ import { Translations } from '../../core/i18n/translations.store';
               tone="purple"
               [caption]="s.expired + ('ui.l.preExpired' | t)"
             />
+          </div>
+        } @else if (summary.loading()) {
+          <!-- Room for the figures while they load, so the list below does not jump (QA-PERF-1). -->
+          <div class="grid kpis mb">
+            @for (n of seesCost() ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]; track n) {
+              <div class="card stat"><div class="skeleton grow" style="height:56px"></div></div>
+            }
           </div>
         }
         <div class="card">
@@ -227,6 +242,7 @@ import { Translations } from '../../core/i18n/translations.store';
                     <td colspan="10">
                       <app-empty
                         [for]="list"
+                        [rowHeight]="60"
                         icon="box"
                         [title]="'inventory.noStock' | t"
                         [text]="'ui.empty.stock' | t"

@@ -154,6 +154,7 @@ interface PromotionDraft {
                           <app-import
                             [path]="'/price-lists/' + l.uid + '/import'"
                             permission="catalogue.manage"
+                            [noBranch]="true"
                             title="ui.import.priceList"
                             step2="ui.import.step2PriceList"
                             [small]="true"

@@ -68,3 +68,35 @@ describe('EmptyComponent', () => {
     expect(element.querySelector('.skeleton')).toBeTruthy();
   });
 });
+
+@Component({
+  imports: [EmptyComponent],
+  template: `<app-empty [for]="list" [rowHeight]="60" />`,
+})
+class PagedHost {
+  readonly list = { ...fake.list, size: signal(25) };
+}
+
+describe('EmptyComponent keeps room for the rows while loading (QA-PERF-1)', () => {
+  beforeEach(() => {
+    fake = fakeList();
+  });
+
+  it("keeps one row's height per row of a paged list's page", async () => {
+    const fixture = TestBed.createComponent(PagedHost);
+    fake.loading.set(true);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('.skeleton-row').length).toBe(25);
+    expect(
+      element.querySelector<HTMLElement>('.skeleton-rows')!.style.getPropertyValue('--row-h'),
+    ).toBe('60px');
+  });
+
+  it('keeps 8 rows for a list that is not paged', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fake.loading.set(true);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.skeleton-row').length).toBe(8);
+  });
+});

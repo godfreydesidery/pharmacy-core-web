@@ -258,7 +258,15 @@ interface Row {
                   />
                 </app-field>
                 <app-field [label]="'repack.unitsPerPack' | t">
-                  <input class="input" type="number" min="2" style="width: 110px" #units />
+                  <!-- At most 10,000 (units_per_pack_too_large, maxUnitsPerPack). -->
+                  <input
+                    class="input"
+                    type="number"
+                    min="2"
+                    [max]="maxUnitsPerPack"
+                    style="width: 110px"
+                    #units
+                  />
                 </app-field>
                 <button class="btn primary" type="button" (click)="saveLink(+units.value)">
                   {{ 'repack.save' | t }}
@@ -451,6 +459,8 @@ export default class RepackPage {
   protected readonly history = pagedList<TransformationView>(() =>
     this.tab() === 'history' && this.session.branch() ? { path: '/stock/transformations' } : null,
   );
+  /** The most units a pack may hold (PackagingService, units_per_pack_too_large). */
+  protected readonly maxUnitsPerPack = 10_000;
   protected readonly links = loaded<PackLink[]>(() =>
     this.tab() === 'packs' || this.tab() === 'new'
       ? { path: '/pack-links', options: { noBranch: true } }
@@ -583,6 +593,10 @@ export default class RepackPage {
   protected async saveLink(unitsPerPack: number): Promise<void> {
     if (!this.linkDraft.pack || !this.linkDraft.unit) {
       this.toasts.error(this.translations.t('repack.incomplete'));
+      return;
+    }
+    if (unitsPerPack > this.maxUnitsPerPack) {
+      this.toasts.error(this.translations.t('repack.tooManyUnits', { max: this.maxUnitsPerPack }));
       return;
     }
     await this.api.put(

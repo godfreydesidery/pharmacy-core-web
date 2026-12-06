@@ -73,6 +73,9 @@ interface BranchStock {
   expired: number;
   costValue: number;
   retailValue: number;
+  /** Batches held at no cost (a supplier's bonus) and their units (R5 stock). */
+  noCostBatches?: number;
+  noCostQuantity?: number;
 }
 interface Cashier {
   cashier: string;
@@ -471,6 +474,7 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
                     <th class="right">{{ 'statements.expired' | t }}</th>
                     <th class="right">{{ 'statements.costValue' | t }}</th>
                     <th class="right">{{ 'statements.retailValue' | t }}</th>
+                    <th class="right">{{ 'stock.noCost.column' | t }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -481,6 +485,16 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
                       <td class="right">{{ s.expired }}</td>
                       <td class="right">{{ s.costValue | money }}</td>
                       <td class="right">{{ s.retailValue | money }}</td>
+                      <td class="right" data-testid="valuation-no-cost">
+                        @if (s.noCostBatches) {
+                          {{
+                            'stock.noCost.batches'
+                              | t: { batches: s.noCostBatches, units: s.noCostQuantity ?? 0 }
+                          }}
+                        } @else {
+                          <span class="faint">—</span>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -675,6 +689,8 @@ export default class StatementsPage {
             t('statements.expired'),
             t('statements.costValue'),
             t('statements.retailValue'),
+            t('stock.noCost.batchesColumn'),
+            t('stock.noCost.unitsColumn'),
           ],
           (this.stock.value() ?? []).map((s) => [
             s.branchName,
@@ -682,6 +698,8 @@ export default class StatementsPage {
             s.expired,
             s.costValue,
             s.retailValue,
+            s.noCostBatches ?? 0,
+            s.noCostQuantity ?? 0,
           ]),
         );
         break;
