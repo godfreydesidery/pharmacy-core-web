@@ -1,18 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { AttachmentsComponent } from '../../core/files/attachments.component';
+import { ApiError } from '../../core/api/api-error';
 import { Api } from '../../core/api/api.service';
-import { Sale, SaleLine, SaleReturn } from '../../core/api/models';
+import {
+  CASH_REFUND_ALTERNATIVES,
+  CashRefundMethod,
+  Sale,
+  SaleLine,
+  SaleReturn,
+} from '../../core/api/models';
 import { loaded } from '../../core/data/data';
 import { formatMoney } from '../../core/format/format';
 import { ConfirmService } from '../../core/ui/confirm';
 import { SettingsStore } from '../../core/format/settings.store';
-import { Translations } from '../../core/i18n/translations.store';
+import { Params, Translations } from '../../core/i18n/translations.store';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { ToastService } from '../../core/ui/toast.service';
 import { ReceiptComponent } from '../pos/receipt.component';
 import { SaleDebitNotesComponent } from '../finance/debit-notes';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
+import { refundWay } from './refund-way';
 
 type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
 
@@ -435,7 +443,7 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
               <select
                 class="select"
                 [value]="refundCurrency() ?? ''"
-                [disabled]="!foreignRefundAllowed()"
+                [disabled]="!foreignRefundAllowed() || !!cashRefundMethod()"
                 (change)="refundCurrency.set($any($event.target).value || null)"
               >
                 <option value="">{{ settings.currency() }}</option>
@@ -456,6 +464,45 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
             }}
           </div>
         }
+        <!-- api#144: the drawer cannot pay the cash part; the cashier picks another way. -->
+        @if (drawerShort(); as d) {
+          <div class="notice tone-amber" role="alert" data-testid="drawer-short">
+            <app-icon name="alert" [size]="16" />
+            <span>
+              <b>{{ 'refund.drawerShort.title' | t }}</b>
+              {{ 'refund.drawerShort.text' | t: { available: d.available, cash: d.cash } }}
+            </span>
+          </div>
+          <app-field [label]="'refund.cashInstead' | t" [required]="true">
+            <div
+              class="segmented instead-ways"
+              role="radiogroup"
+              [attr.aria-label]="'refund.cashInstead' | t"
+              data-testid="cash-instead"
+            >
+              @for (m of d.alternatives; track m) {
+                <button
+                  type="button"
+                  role="radio"
+                  [class.active]="cashRefundMethod() === m"
+                  [attr.aria-checked]="cashRefundMethod() === m"
+                  [attr.data-testid]="'cash-instead-' + m"
+                  (click)="pickCashRefundMethod(m)"
+                >
+                  {{ 'enum.' + m | t }}
+                </button>
+              }
+            </div>
+          </app-field>
+          @if (cashRefundMethod(); as m) {
+            <p class="muted small" data-testid="cash-instead-hint">
+              {{ 'refund.insteadHint.' + m | t }}
+            </p>
+          }
+        }
+        @if (returnProblem(); as p) {
+          <div class="notice tone-red" role="alert" data-testid="return-problem">{{ p }}</div>
+        }
       </div>
       <ng-container footer>
         <button class="btn" type="button" (click)="returning.set(false)">
@@ -463,6 +510,33 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
         </button>
         <button class="btn primary" type="button" [disabled]="busy()" (click)="submitReturn()">
           {{ 'sales.recordReturn' | t }}
+        </button>
+      </ng-container>
+    </app-modal>
+
+    <!-- The voucher issued for a refund's cash part: its full code comes once, in the answer. -->
+    <app-modal
+      [open]="!!refundVoucher()"
+      [title]="'refund.voucherTitle' | t"
+      (closed)="closeRefundVoucher()"
+    >
+      @if (refundVoucher(); as v) {
+        <div class="stack">
+          <div class="notice tone-amber">
+            <app-icon name="alert" /> {{ 'vouchers.codeOnce' | t }}
+          </div>
+          <div class="secret issued-code" data-testid="refund-voucher-code">{{ v.code }}</div>
+          <p class="muted">
+            {{ 'vouchers.value' | t }}: <b>{{ v.amount | money }}</b>
+          </p>
+        </div>
+      }
+      <ng-container footer>
+        <button class="btn" type="button" (click)="closeRefundVoucher()">
+          {{ 'vouchers.done' | t }}
+        </button>
+        <button class="btn primary" type="button" (click)="copyRefundVoucher()">
+          <app-icon name="copy" [size]="16" /> {{ 'admin.copy' | t }}
         </button>
       </ng-container>
     </app-modal>
@@ -475,6 +549,15 @@ type Disposition = 'SHELF' | 'QUARANTINE' | 'DAMAGED';
     }
     .fx-estimate {
       margin-top: 12px;
+    }
+    .instead-ways {
+      flex-wrap: wrap;
+    }
+    .issued-code {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-align: center;
     }
     .serials {
       display: flex;
@@ -513,6 +596,22 @@ export default class SaleDetailPage {
   protected readonly dispositions = signal<Partial<Record<string, Disposition>>>({});
   protected readonly reason = signal('');
   protected readonly refundCurrency = signal<string | null>(null);
+  /**
+   * The drawer could not pay the refund's cash part (422 refund_exceeds_drawer, api#144): what it
+   * holds, the cash asked, and the ways the cash part may go back instead.
+   */
+  protected readonly drawerShort = signal<{
+    available: string;
+    cash: string;
+    alternatives: CashRefundMethod[];
+  } | null>(null);
+  /** The way the cashier chose to pay the cash part instead of cash; null pays it in cash. */
+  protected readonly cashRefundMethod = signal<CashRefundMethod | null>(null);
+  /** A refusal of the return shown in its dialog (cash_refund_method_not_allowed). */
+  protected readonly returnProblem = signal<string | null>(null);
+  /** The voucher issued for the cash part, from the return's answer: its code shows once. */
+  protected readonly refundVoucher = signal<{ code: string; amount: number } | null>(null);
+  private readonly refundVoucherCopied = signal(false);
 
   /** The ways the sale was paid, as the refund goes back: "Cash, Mobile money". */
   protected readonly paidWays = computed(() => {
@@ -624,7 +723,17 @@ export default class SaleDetailPage {
     this.pickedSerials.set({});
     this.reason.set('');
     this.refundCurrency.set(null);
+    this.drawerShort.set(null);
+    this.cashRefundMethod.set(null);
+    this.returnProblem.set(null);
     this.returning.set(true);
+  }
+
+  /** Pays the cash part another way: in the base currency (a foreign refund is foreign cash). */
+  protected pickCashRefundMethod(method: CashRefundMethod): void {
+    this.cashRefundMethod.set(method);
+    this.refundCurrency.set(null);
+    this.returnProblem.set(null);
   }
 
   protected setQuantity(line: SaleLine, quantity: number): void {
@@ -654,6 +763,11 @@ export default class SaleDetailPage {
       this.toasts.error(this.translations.t('toast.returnNeedsReason'));
       return;
     }
+    const instead = this.cashRefundMethod();
+    if (this.drawerShort() && !instead) {
+      this.toasts.error(this.translations.t('refund.pickInstead'));
+      return;
+    }
     // A refund pays money out and moves stock at once: confirmed with its figures (UX-12).
     const t = (key: string, params?: Record<string, string | number>) =>
       this.translations.t(key, params);
@@ -662,7 +776,7 @@ export default class SaleDetailPage {
       (sum, l) => sum + ((this.quantities()[l.uid] ?? 0) * l.lineTotal) / l.quantity,
       0,
     );
-    const foreign = this.foreignEstimate();
+    const foreign = instead ? null : this.foreignEstimate();
     const sure = await this.confirm.ask({
       title: t('ux.confirm.return.title'),
       text: t('ux.confirm.return.text'),
@@ -680,24 +794,103 @@ export default class SaleDetailPage {
             : formatMoney(refund, this.settings.currency()),
         },
         { label: t('ux.confirm.refundWays'), value: this.paidWays() },
+        ...(instead ? [{ label: t('refund.cashInstead'), value: t('enum.' + instead) }] : []),
       ],
     });
     if (!sure || this.busy()) {
       return;
     }
     this.busy.set(true);
+    this.returnProblem.set(null);
     try {
-      const result = await this.api.post<SaleReturn>(`/sales/${this.uid()}/returns`, {
-        reason: this.reason(),
-        refundCurrency: this.foreignRefundAllowed() ? this.refundCurrency() : null,
-        lines,
-      });
+      const result = await this.api.post<SaleReturn>(
+        `/sales/${this.uid()}/returns`,
+        {
+          reason: this.reason(),
+          refundCurrency: this.foreignRefundAllowed() && !instead ? this.refundCurrency() : null,
+          lines,
+          ...(instead ? { cashRefundMethod: instead } : {}),
+        },
+        { silent: true },
+      );
       this.toasts.success(this.returnRecorded(result));
       this.returning.set(false);
+      if (result.voucherCode) {
+        const share = (result.refunds ?? []).find((r) => r.method === 'VOUCHER' && r.insteadOf);
+        this.refundVoucherCopied.set(false);
+        this.refundVoucher.set({
+          code: result.voucherCode,
+          amount: share?.amount ?? result.refundTotal,
+        });
+      }
       await this.sale.reload();
+    } catch (failure) {
+      this.returnRefused(ApiError.from(failure));
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /**
+   * A refused return: the drawer short of cash (api#144) keeps the dialog open with the ways the
+   * cash part may go back instead; a way not allowed shows in the dialog; the rest as a toast.
+   */
+  private returnRefused(error: ApiError): void {
+    if (error.reason === 'refund_exceeds_drawer') {
+      const currency = this.settings.currency();
+      const offered = Array.isArray(error.extras['alternatives'])
+        ? (error.extras['alternatives'] as unknown[]).map(String)
+        : null;
+      const alternatives = CASH_REFUND_ALTERNATIVES.filter((m) =>
+        offered ? offered.includes(m) : m !== 'ACCOUNT_CREDIT' || !!this.sale.value()?.customerUid,
+      );
+      this.drawerShort.set({
+        available: formatMoney(Number(error.extras['available'] ?? 0), currency),
+        cash: formatMoney(Number(error.extras['cashRefund'] ?? 0), currency),
+        alternatives,
+      });
+      const chosen = this.cashRefundMethod();
+      if (chosen && !alternatives.includes(chosen)) {
+        this.cashRefundMethod.set(null);
+      }
+      return;
+    }
+    if (error.reason === 'cash_refund_method_not_allowed' || error.field === 'cashRefundMethod') {
+      this.returnProblem.set(error.message);
+      return;
+    }
+    if (error.status !== 401) {
+      this.toasts.error(error.message);
+    }
+  }
+
+  /** Copies the refund voucher's code, the only time it is shown. */
+  protected async copyRefundVoucher(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.refundVoucher()?.code ?? '');
+      this.refundVoucherCopied.set(true);
+      this.toasts.success(this.translations.t('vouchers.codeCopied'));
+    } catch {
+      this.toasts.error(this.translations.t('toast.copyFailed'));
+    }
+  }
+
+  /** Closes the refund voucher's code: never shown again, so closing it uncopied asks first. */
+  protected async closeRefundVoucher(): Promise<void> {
+    if (!this.refundVoucherCopied()) {
+      const close = await this.confirm.ask({
+        icon: 'warning',
+        title: this.translations.t('vouchers.closeUncopied.title'),
+        text: this.translations.t('vouchers.closeUncopied.text'),
+        confirmText: this.translations.t('vouchers.closeUncopied.ok'),
+        cancelText: this.translations.t('vouchers.closeUncopied.keep'),
+        focus: 'cancel',
+      });
+      if (!close) {
+        return;
+      }
+    }
+    this.refundVoucher.set(null);
   }
 
   /** "SRN-… recorded · refund TZS 10,000", plus the foreign amount and exchange gain or loss. */
@@ -707,11 +900,17 @@ export default class SaleDetailPage {
       return this.translations.t('toast.returnRecordedSplit', {
         number: r.number,
         refunds: (r.refunds ?? [])
-          .map(
-            (x) =>
-              `${this.translations.t('enum.' + x.method, undefined, x.method)} ${formatMoney(x.amount, this.settings.currency())}`,
-          )
+          .map((x) => `${refundWay(x, this.t)} ${formatMoney(x.amount, this.settings.currency())}`)
           .join(' · '),
+      });
+    }
+    const instead = (r.refunds ?? []).find((x) => x.insteadOf);
+    if (!r.refundCurrency && instead) {
+      // The cash part went back another way (api#144): "… · refund TZS 10,000 by Mobile money".
+      return this.translations.t('refund.recordedInstead', {
+        number: r.number,
+        amount: formatMoney(r.refundTotal, this.settings.currency()),
+        way: refundWay(instead, this.t),
       });
     }
     if (!r.refundCurrency) {
@@ -733,6 +932,9 @@ export default class SaleDetailPage {
       difference: formatMoney(Math.abs(difference), this.settings.currency()),
     });
   }
+
+  private readonly t = (key: string, params?: Params, fallback?: string): string =>
+    this.translations.t(key, params, fallback);
 
   protected print(): void {
     window.print();

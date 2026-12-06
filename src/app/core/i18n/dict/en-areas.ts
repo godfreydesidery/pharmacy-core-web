@@ -46,6 +46,7 @@ import { PARTNERS_EN } from './partners.en';
 import { POS_EN } from './pos.en';
 import { PURCHASING_EN } from './purchasing.en';
 import { SALES_EN } from './sales.en';
+import { REFUNDS_EN } from './refunds.en';
 import { IDLE_EN } from './idle.en';
 import { ACCT_EN } from './acct.en';
 import { LOGINS_EN } from './logins.en';
@@ -77,6 +78,7 @@ export const EN_AREAS: Readonly<Record<string, string>> = {
   ...ADMIN2_EN,
   ...POS_EN,
   ...SALES_EN,
+  ...REFUNDS_EN,
   ...INVENTORY_EN,
   ...PURCHASING_EN,
   ...CATALOGUE_EN,
