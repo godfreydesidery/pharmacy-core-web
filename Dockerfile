@@ -4,7 +4,7 @@
 #   docker build -t pharmacy-core-web . && docker run -p 4300:4300 -e API_URL=http://host.docker.internal:8080 pharmacy-core-web
 
 # ---- build ----
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # Exactly the locked versions (checked to install on Linux; base images pinned by digest, kept
@@ -14,7 +14,7 @@ COPY . .
 RUN npm run build
 
 # ---- runtime ----
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 WORKDIR /app
 COPY --from=build /src/dist/pharmacy-core-web/browser ./dist/pharmacy-core-web/browser
 COPY --from=build /src/scripts/serve-prod.mjs ./scripts/serve-prod.mjs
