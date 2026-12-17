@@ -1,5 +1,5 @@
 /**
- * The pharmacy code of a staff login as people type it, such as `DAWA` for `juma@DAWA`, or null
+ * The pharmacy code of a staff login as people type it, such as `DAWA` for `juma@dawa`, or null
  * for an email address. A staff login (a managed account) has no dot after the @, which every
  * email has, and its pharmacy code is 2 to 12 letters or digits. Its password is reset by the
  * pharmacy (Administration → Users → Reset password), never by an email link or an SMS code.

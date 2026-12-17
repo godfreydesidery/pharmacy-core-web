@@ -7,7 +7,7 @@ export const STATE_SW: Readonly<Record<string, string>> = {
   'state.forgot.staffBody':
     'Nenosiri lake huwekwa upya na famasia ({{code}}), si kwa barua pepe: mwombe meneja wako afungue Utawala → Watumiaji, atafute akaunti yako na achague "Weka nenosiri jipya". Utapewa nenosiri la muda, kisha utachagua lako mwenyewe utakapoingia.',
   'state.forgot.staffHint':
-    'Unaingia kwa akaunti ya mfanyakazi, kama juma@DAWA? Mwombe meneja wa famasia yako aweke upya nenosiri lake.',
+    'Unaingia kwa akaunti ya mfanyakazi, kama juma@dawa? Mwombe meneja wa famasia yako aweke upya nenosiri lake.',
 
   'state.suspended.pay': 'Angalia ankara na ulipe',
   'state.suspended.contact':

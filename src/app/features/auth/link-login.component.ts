@@ -11,7 +11,7 @@ import { validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
 
 /**
- * Links a pharmacy's staff login (juma@DAWA) to the signed-in personal account, so the person
+ * Links a pharmacy's staff login (juma@dawa) to the signed-in personal account, so the person
  * signs in everywhere with one account. Only the person can: they give the login and its password
  * and their own password (and 2FA code). The pharmacy's membership moves to this account; the
  * staff login stops working. Shown to personal accounts only.
@@ -40,7 +40,7 @@ import { ToastService } from '../../core/ui/toast.service';
                   id="link-signin"
                   class="input"
                   formControlName="signIn"
-                  placeholder="juma@DAWA"
+                  placeholder="juma@dawa"
                   autocomplete="off"
                 />
               </div>

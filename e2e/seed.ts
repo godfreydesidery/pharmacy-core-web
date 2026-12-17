@@ -74,7 +74,9 @@ export default async function globalSetup(): Promise<void> {
   const signIn = async (email: string, password: string) =>
     (await call<{ token: string }>(base, 'POST', '/auth/sign-in', { email, password })).token;
   const root = await signIn(rootEmail, rootPassword);
-  const code = `E2E${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  // A pharmacy code is letters only and must hold no blocked word; these consonants spell none.
+  const safe = 'BCDGJKLMNPQSTVWXZ';
+  const code = `EE${Array.from({ length: 4 }, () => safe[Math.floor(Math.random() * safe.length)]).join('')}`;
   const tenantName = `SEED E2E ${code}`;
   const adminEmail = `${code.toLowerCase()}.owner@e2e.test`;
   const created = await call<{ uid: string }>(

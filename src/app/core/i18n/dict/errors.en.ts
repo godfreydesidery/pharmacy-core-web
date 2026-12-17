@@ -66,6 +66,10 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.invalid_branch_uids': 'Choose at least one branch, or allow every branch.',
   'errors.duplicate_email': 'A user with this email already exists.',
   'errors.duplicate_code': 'This code is already in use.',
+  'errors.invalid_pharmacy_code':
+    'The pharmacy code must be 3 to 12 letters (A to Z), with no digits, spaces or symbols.',
+  'errors.blocked_pharmacy_code':
+    "This code cannot be used: it is offensive, someone else's brand or one of the platform's own words. Choose another.",
   'errors.duplicate_name': 'This name is already in use.',
 
   // selling
@@ -87,6 +91,8 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.insurance_amount_mismatch':
     'The insurance amount does not match what the insurer covers.',
   'errors.rate_missing': 'There is no exchange rate for this currency yet.',
+  'errors.rate_direction':
+    'Record this rate as {{expectedBase}}/{{expectedQuote}} ({{expectedQuote}} per 1 {{expectedBase}}), not the other way round.',
   'errors.serial_required': 'Scan or enter the serial number of each unit.',
   'errors.tracking_mode_locked': 'The tracking mode cannot change while the product is in stock.',
   'errors.foreign_refund_method':

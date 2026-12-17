@@ -57,7 +57,8 @@ export const PLATFORM_SW: Readonly<Record<string, string>> = {
   'platform.pharmacy': 'Duka la dawa',
   'platform.status': 'Hali',
   'platform.business': 'Biashara',
-  'platform.212LettersOrDigits': 'Herufi au tarakimu 2–12',
+  'platform.codeRule':
+    'Herufi 3–12, bila tarakimu wala alama. Unakuwa sehemu ya kila akaunti ya mfanyakazi (juma@{{example}}) na hauwezi kubadilishwa baadaye.',
   'platform.tradingName': 'Jina la biashara',
   'platform.legalName': 'Jina rasmi',
   'platform.countryIso': 'Nchi (ISO)',

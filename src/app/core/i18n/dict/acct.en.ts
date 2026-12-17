@@ -112,12 +112,12 @@ export const ACCT_EN: Readonly<Record<string, string>> = {
   'acct.resetTwoFactor': 'Also turn off two-factor (they lost their phone or app)',
   'acct.reason': 'How you checked who they are',
   'acct.recoveryStarted': 'Recovery started: the link to {{email}} works from {{time}}.',
-  // linking a pharmacy staff login (juma@DAWA) to this account
+  // linking a pharmacy staff login (juma@dawa) to this account
   'link.title': 'Staff login of a pharmacy',
   'link.hint':
-    'Has a pharmacy given you a staff login such as juma@DAWA? Link it to this account and sign in everywhere with your own email.',
+    'Has a pharmacy given you a staff login such as juma@dawa? Link it to this account and sign in everywhere with your own email.',
   'link.start': 'Link a staff login',
-  'link.signIn': 'The staff login (username@PHARMACY)',
+  'link.signIn': 'The staff login (username@pharmacy)',
   'link.loginPassword': 'Its password',
   'link.password': 'Your own password',
   'link.warning':

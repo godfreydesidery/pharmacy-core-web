@@ -17,7 +17,7 @@ import { staffLoginCode } from './staff-login';
 /**
  * Resets a forgotten password: by a link to the email, or by a code sent by SMS to the account's
  * verified phone. Neither answer tells whether the email or number has an account. A pharmacy's
- * staff login (`juma@DAWA`) has neither: the page says to ask that pharmacy's manager, who resets
+ * staff login (`juma@dawa`) has neither: the page says to ask that pharmacy's manager, who resets
  * it under Administration → Users.
  */
 @Component({

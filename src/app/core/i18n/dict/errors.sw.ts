@@ -63,6 +63,10 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.invalid_branch_uids': 'Chagua angalau tawi moja, au ruhusu matawi yote.',
   'errors.duplicate_email': 'Tayari kuna mtumiaji mwenye barua pepe hii.',
   'errors.duplicate_code': 'Msimbo huu tayari unatumika.',
+  'errors.invalid_pharmacy_code':
+    'Msimbo wa famasia uwe herufi 3 hadi 12 (A hadi Z), bila tarakimu, nafasi wala alama.',
+  'errors.blocked_pharmacy_code':
+    'Msimbo huu hauwezi kutumika: ni wa matusi, ni chapa ya mtu mwingine au ni neno la mfumo wenyewe. Chagua mwingine.',
   'errors.duplicate_name': 'Jina hili tayari linatumika.',
 
   // selling
@@ -82,6 +86,8 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.member_inactive': 'Uanachama huu wa bima haufanyi kazi.',
   'errors.insurance_amount_mismatch': 'Kiasi cha bima hakilingani na kinacholipwa na bima.',
   'errors.rate_missing': 'Bado hakuna kiwango cha kubadilisha fedha kwa sarafu hii.',
+  'errors.rate_direction':
+    'Weka kiwango hiki kama {{expectedBase}}/{{expectedQuote}} ({{expectedQuote}} kwa 1 {{expectedBase}}), si kinyume chake.',
   'errors.serial_required': 'Changanua au weka namba ya utambulisho ya kila kipande.',
   'errors.tracking_mode_locked': 'Njia ya ufuatiliaji haiwezi kubadilika wakati bidhaa iko stoo.',
   'errors.foreign_refund_method':

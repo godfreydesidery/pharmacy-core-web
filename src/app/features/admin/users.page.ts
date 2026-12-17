@@ -191,11 +191,15 @@ import { signInLabel } from '../../core/session/sign-in-label';
                 autocapitalize="none"
                 spellcheck="false"
                 placeholder="juma"
-              /><span class="suffix">&#64;{{ tenantCode() }}</span>
+              /><span class="suffix">&#64;{{ loginCode() }}</span>
             </div>
             <span class="hint">{{
               'logins.usernameHint'
-                | t: { signIn: (form.controls.username.value || 'juma') + '@' + tenantCode() }
+                | t
+                  : {
+                      signIn:
+                        (form.controls.username.value || 'juma').toLowerCase() + '@' + loginCode(),
+                    }
             }}</span>
             @if (err('username'); as m) {
               <span class="error">{{ m }}</span>
@@ -412,7 +416,8 @@ export default class UsersPage {
     const membership = this.session.memberships().find((m) => m.tenantUid === tenant?.uid);
     return membership ? membership.directUserCreation !== false : this.session.isRoot();
   });
-  protected readonly tenantCode = computed(() => this.session.tenant()?.code ?? '');
+  /** The pharmacy's code as it appears in staff logins: lower case (juma@dawa). */
+  protected readonly loginCode = computed(() => (this.session.tenant()?.code ?? '').toLowerCase());
   /** Creating a staff login rather than adding someone by email. */
   protected readonly managedMode = signal(false);
   /** A temporary password just issued, shown once. */
@@ -538,7 +543,7 @@ export default class UsersPage {
     this.open.set(true);
   }
 
-  /** A managed login's sign-in as people type it: juma@DAWA. */
+  /** A managed login's sign-in as people type it: juma@dawa. */
   protected signInOf(signIn: string): string {
     return signInLabel(signIn);
   }

@@ -57,7 +57,8 @@ export const PLATFORM_EN: Readonly<Record<string, string>> = {
   'platform.pharmacy': 'Pharmacy',
   'platform.status': 'Status',
   'platform.business': 'Business',
-  'platform.212LettersOrDigits': '2–12 letters or digits',
+  'platform.codeRule':
+    "3–12 letters, no digits or symbols. It becomes part of every staff login (juma@{{example}}) and can't be changed later.",
   'platform.tradingName': 'Trading name',
   'platform.legalName': 'Legal name',
   'platform.countryIso': 'Country (ISO)',
