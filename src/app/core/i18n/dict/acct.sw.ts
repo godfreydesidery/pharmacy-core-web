@@ -112,9 +112,9 @@ export const ACCT_SW: Readonly<Record<string, string>> = {
     'Urejeshaji umeanzishwa: kiungo kwenda {{email}} kinafanya kazi kuanzia {{time}}.',
   'link.title': 'Akaunti ya mfanyakazi ya famasia',
   'link.hint':
-    'Je, famasia imekupa akaunti ya mfanyakazi kama juma@DAWA? Iunganishe na akaunti hii uingie kila mahali kwa barua pepe yako.',
+    'Je, famasia imekupa akaunti ya mfanyakazi kama juma@dawa? Iunganishe na akaunti hii uingie kila mahali kwa barua pepe yako.',
   'link.start': 'Unganisha akaunti ya mfanyakazi',
-  'link.signIn': 'Akaunti ya mfanyakazi (jina@FAMASIA)',
+  'link.signIn': 'Akaunti ya mfanyakazi (jina@famasia)',
   'link.loginPassword': 'Nenosiri lake',
   'link.password': 'Nenosiri lako mwenyewe',
   'link.warning':

@@ -34,7 +34,7 @@ export const LOGINS_EN: Readonly<Record<string, string>> = {
   'logins.directSettingHint':
     'On: its admin can create logins (username@{{code}}) for staff without email, and reset them. Off: the admin only invites people by email.',
   'logins.signInLabel': 'Email or username',
-  'logins.signInPlaceholder': 'you@example.com or juma@DAWA',
+  'logins.signInPlaceholder': 'you@example.com or juma@dawa',
   'logins.chooseTitle': 'Choose your own password',
   'logins.chooseText':
     'Your pharmacy gave you a temporary password. Choose your own now; only you will know it.',

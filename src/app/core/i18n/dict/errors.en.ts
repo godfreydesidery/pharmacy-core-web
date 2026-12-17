@@ -66,6 +66,10 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.invalid_branch_uids': 'Choose at least one branch, or allow every branch.',
   'errors.duplicate_email': 'A user with this email already exists.',
   'errors.duplicate_code': 'This code is already in use.',
+  'errors.invalid_pharmacy_code':
+    'The pharmacy code must be 3 to 12 letters (A to Z), with no digits, spaces or symbols.',
+  'errors.blocked_pharmacy_code':
+    "This code cannot be used: it is offensive, someone else's brand or one of the platform's own words. Choose another.",
   'errors.duplicate_name': 'This name is already in use.',
 
   // selling

@@ -12,7 +12,7 @@ export const STATE_EN: Readonly<Record<string, string>> = {
   'state.forgot.staffBody':
     'Its password is reset by the pharmacy ({{code}}), not by email: ask your manager to open Administration → Users, find your login and choose Reset password. You get a temporary password and choose your own when you sign in.',
   'state.forgot.staffHint':
-    "Signing in with a staff login, such as juma@DAWA? Ask your pharmacy's manager to reset its password.",
+    "Signing in with a staff login, such as juma@dawa? Ask your pharmacy's manager to reset its password.",
 
   // a pharmacy that is not active, by why
   'state.suspended.pay': 'See the invoice and pay',

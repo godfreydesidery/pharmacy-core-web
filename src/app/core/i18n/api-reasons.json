@@ -185,6 +185,7 @@
     ],
     "batch_quarantined": [],
     "batch_required": [],
+    "blocked_pharmacy_code": [],
     "branch_not_allowed": [],
     "branch_not_found": [],
     "branch_required": [],
@@ -398,6 +399,7 @@
     "invalid_percent": [],
     "invalid_period": [],
     "invalid_permissions": [],
+    "invalid_pharmacy_code": [],
     "invalid_phone": [],
     "invalid_port": [],
     "invalid_price": [],
@@ -592,6 +594,10 @@
     "purchase_order_closed": [],
     "purchase_order_not_found": [],
     "purchase_order_other_branch": [],
+    "rate_direction": [
+      "expectedBase",
+      "expectedQuote"
+    ],
     "rate_missing": [],
     "rate_out_of_range": [],
     "reason_required": [],

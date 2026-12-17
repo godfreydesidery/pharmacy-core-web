@@ -8,6 +8,7 @@ import { debounced, pagedList } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { applyApiError, controlError, validate } from '../../core/ui/forms';
 import { ToastService } from '../../core/ui/toast.service';
+import { PHARMACY_CODE, suggestPharmacyCode } from './pharmacy-code';
 import { Translations } from '../../core/i18n/translations.store';
 
 const ZONES = [
@@ -109,20 +110,27 @@ const CURRENCIES = ['TZS', 'KES', 'UGX', 'RWF', 'NGN', 'ZAR', 'USD'];
       <form [formGroup]="form" class="stack" (ngSubmit)="create()">
         <h4 class="muted">{{ 'platform.business' | t }}</h4>
         <div class="form-grid three">
+          <app-field [label]="'platform.tradingName' | t" [error]="err('name')">
+            <input class="input" formControlName="name" (input)="suggestCode()" />
+          </app-field>
           <app-field
             [label]="'platform.code' | t"
-            [hint]="'platform.212LettersOrDigits' | t"
+            [hint]="
+              'platform.codeRule'
+                | t: { example: (form.controls.code.value || 'afya').toLowerCase() }
+            "
             [error]="err('code')"
           >
             <input
               class="input"
               formControlName="code"
               placeholder="AFYA"
+              maxlength="12"
+              autocapitalize="characters"
+              spellcheck="false"
               style="text-transform:uppercase"
+              (input)="codeTyped.set(true)"
             />
-          </app-field>
-          <app-field [label]="'platform.tradingName' | t" [error]="err('name')">
-            <input class="input" formControlName="name" />
           </app-field>
           <app-field [label]="'platform.legalName' | t">
             <input class="input" formControlName="legalName" />
@@ -216,11 +224,13 @@ export default class TenantsPage implements OnInit {
     options: { noBranch: true },
   }));
   protected readonly creating = signal(false);
+  /** Once the administrator types a code, the trading name stops suggesting one. */
+  protected readonly codeTyped = signal(false);
   protected readonly busy = signal(false);
 
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly form = this.fb.group({
-    code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{2,12}$/)]],
+    code: ['', [Validators.required, Validators.pattern(PHARMACY_CODE)]],
     name: ['', Validators.required],
     legalName: [''],
     country: ['TZ', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
@@ -255,7 +265,14 @@ export default class TenantsPage implements OnInit {
 
   protected open(): void {
     this.form.reset();
+    this.codeTyped.set(false);
     this.creating.set(true);
+  }
+
+  protected suggestCode(): void {
+    if (!this.codeTyped()) {
+      this.form.controls.code.setValue(suggestPharmacyCode(this.form.controls.name.value));
+    }
   }
 
   protected async create(): Promise<void> {

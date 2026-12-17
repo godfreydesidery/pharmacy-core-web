@@ -314,7 +314,7 @@ export default class SignInPage {
   protected readonly passkeys = passkeysSupported();
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    // An email, or a pharmacy's staff login such as juma@DAWA.
+    // An email, or a pharmacy's staff login such as juma@dawa.
     email: ['', Validators.required],
     password: ['', Validators.required],
   });

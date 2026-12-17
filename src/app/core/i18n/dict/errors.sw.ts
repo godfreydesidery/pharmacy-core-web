@@ -63,6 +63,10 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.invalid_branch_uids': 'Chagua angalau tawi moja, au ruhusu matawi yote.',
   'errors.duplicate_email': 'Tayari kuna mtumiaji mwenye barua pepe hii.',
   'errors.duplicate_code': 'Msimbo huu tayari unatumika.',
+  'errors.invalid_pharmacy_code':
+    'Msimbo wa famasia uwe herufi 3 hadi 12 (A hadi Z), bila tarakimu, nafasi wala alama.',
+  'errors.blocked_pharmacy_code':
+    'Msimbo huu hauwezi kutumika: ni wa matusi, ni chapa ya mtu mwingine au ni neno la mfumo wenyewe. Chagua mwingine.',
   'errors.duplicate_name': 'Jina hili tayari linatumika.',
 
   // selling

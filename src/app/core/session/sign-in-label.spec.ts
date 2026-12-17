@@ -1,11 +1,12 @@
 import { signInLabel } from './sign-in-label';
 
 describe('signInLabel', () => {
-  it('shows a staff login with its pharmacy code in capitals', () => {
-    expect(signInLabel('juma@dawa')).toBe('juma@DAWA');
+  it('shows a staff login in lower case, pharmacy code included', () => {
+    expect(signInLabel('juma@dawa')).toBe('juma@dawa');
+    expect(signInLabel('juma@DAWA')).toBe('juma@dawa');
   });
 
-  it('leaves an email as it is', () => {
+  it('shows an email in lower case', () => {
     expect(signInLabel('rehema.admin@dawabora.test')).toBe('rehema.admin@dawabora.test');
   });
 

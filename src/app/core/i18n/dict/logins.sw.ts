@@ -34,7 +34,7 @@ export const LOGINS_SW: Readonly<Record<string, string>> = {
   'logins.directSettingHint':
     'Imewashwa: msimamizi wake anaweza kutengeneza akaunti (jina@{{code}}) kwa wafanyakazi wasio na barua pepe, na kuweka nenosiri jipya. Imezimwa: msimamizi hualika watu kwa barua pepe tu.',
   'logins.signInLabel': 'Barua pepe au jina la mtumiaji',
-  'logins.signInPlaceholder': 'wewe@mfano.com au juma@DAWA',
+  'logins.signInPlaceholder': 'wewe@mfano.com au juma@dawa',
   'logins.chooseTitle': 'Chagua nenosiri lako mwenyewe',
   'logins.chooseText':
     'Duka lako la dawa lilikupa nenosiri la muda. Chagua lako sasa; utalijua wewe peke yako.',

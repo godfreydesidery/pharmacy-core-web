@@ -85,7 +85,7 @@ export class SessionStore {
   readonly session = this.state.asReadonly();
   readonly token = computed(() => this.state()?.token ?? null);
   readonly user = computed(() => this.state()?.user ?? null);
-  /** The user's sign-in as people type it: an email, or a staff login such as juma@DAWA. */
+  /** The user's sign-in as people type it: an email, or a staff login such as juma@dawa. */
   readonly signInName = computed(() => signInLabel(this.state()?.user?.email));
   readonly memberships = computed(() => this.state()?.memberships ?? []);
   readonly workspace = computed(() => this.state()?.workspace ?? null);
