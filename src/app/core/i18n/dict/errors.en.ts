@@ -91,6 +91,8 @@ export const ERRORS_EN: Readonly<Record<string, string>> = {
   'errors.insurance_amount_mismatch':
     'The insurance amount does not match what the insurer covers.',
   'errors.rate_missing': 'There is no exchange rate for this currency yet.',
+  'errors.rate_direction':
+    'Record this rate as {{expectedBase}}/{{expectedQuote}} ({{expectedQuote}} per 1 {{expectedBase}}), not the other way round.',
   'errors.serial_required': 'Scan or enter the serial number of each unit.',
   'errors.tracking_mode_locked': 'The tracking mode cannot change while the product is in stock.',
   'errors.foreign_refund_method':

@@ -86,6 +86,8 @@ export const ERRORS_SW: Readonly<Record<string, string>> = {
   'errors.member_inactive': 'Uanachama huu wa bima haufanyi kazi.',
   'errors.insurance_amount_mismatch': 'Kiasi cha bima hakilingani na kinacholipwa na bima.',
   'errors.rate_missing': 'Bado hakuna kiwango cha kubadilisha fedha kwa sarafu hii.',
+  'errors.rate_direction':
+    'Weka kiwango hiki kama {{expectedBase}}/{{expectedQuote}} ({{expectedQuote}} kwa 1 {{expectedBase}}), si kinyume chake.',
   'errors.serial_required': 'Changanua au weka namba ya utambulisho ya kila kipande.',
   'errors.tracking_mode_locked': 'Njia ya ufuatiliaji haiwezi kubadilika wakati bidhaa iko stoo.',
   'errors.foreign_refund_method':
