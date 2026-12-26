@@ -23,7 +23,7 @@ import { SessionStore } from '../../core/session/session.store';
             <img [src]="url" alt="" />
           }
           <div>
-            <h1>{{ session.tenant()?.name }}</h1>
+            <p class="name">{{ session.tenant()?.name }}</p>
             <p>{{ branch()?.name ?? session.branch()?.name }}</p>
             @if (branch()?.address; as address) {
               <p>{{ address }}</p>
@@ -129,7 +129,6 @@ import { SessionStore } from '../../core/session/session.store';
         font-size: 10pt;
         line-height: 1.4;
       }
-      h1,
       h2,
       h3,
       p,
@@ -138,8 +137,10 @@ import { SessionStore } from '../../core/session/session.store';
         margin: 0;
         color: #000;
       }
-      h1 {
+      .name {
         font-size: 16pt;
+        font-weight: 700;
+        line-height: 1.25;
       }
       h2 {
         font-size: 14pt;

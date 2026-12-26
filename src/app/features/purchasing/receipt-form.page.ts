@@ -883,7 +883,8 @@ export default class ReceiptFormPage implements OnInit {
   }
 
   protected trackingLabel(mode: TrackingMode | undefined): string {
-    return TRACKING_MODES.find((m) => m.code === mode)?.label ?? mode ?? '';
+    const label = TRACKING_MODES.find((m) => m.code === mode)?.label ?? '';
+    return this.translations.t(`ui.tracking.${mode}`, undefined, label);
   }
 
   protected serialCount(line: ReceiptLine): number {
