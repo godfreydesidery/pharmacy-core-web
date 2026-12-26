@@ -626,6 +626,8 @@ export interface PurchaseOrderLine {
   receivedQuantity: number;
   unitCost: number;
   lineTotal: number;
+  /** The product's pack size now ("Box of 100"); not on the orders of a list. */
+  packSize?: string | null;
 }
 
 export interface PurchaseOrder {
@@ -646,6 +648,8 @@ export interface PurchaseOrder {
   /** Base units per 1 order unit, locked when the order was made. */
   exchangeRate: number;
   baseTotal: number;
+  /** The name of who placed it (`createdBy` is their sign-in); not on the orders of a list. */
+  createdByName?: string | null;
 }
 
 export interface GoodsReceiptLine {

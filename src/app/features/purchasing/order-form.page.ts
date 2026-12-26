@@ -4,6 +4,8 @@ import { convertMoney, roundMoney } from '../../core/format/format';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   afterNextRender,
   computed,
   effect,
@@ -31,7 +33,14 @@ interface OrderDraft {
     supplierUid?: string;
     expectedDate?: string;
     note?: string;
-    lines?: { productUid: string; productName: string; quantity: number; unitCost: number }[];
+    lines?: {
+      productUid: string;
+      productName: string;
+      sku?: string;
+      packSize?: string;
+      quantity: number;
+      unitCost: number;
+    }[];
   };
   currency: string;
   rate: number;
@@ -41,6 +50,8 @@ interface OrderDraft {
 type LineGroup = FormGroup<{
   productUid: FormControl<string>;
   productName: FormControl<string>;
+  sku: FormControl<string>;
+  packSize: FormControl<string>;
   quantity: FormControl<number>;
   unitCost: FormControl<number>;
 }>;
@@ -64,10 +75,16 @@ type LineGroup = FormGroup<{
         <app-branch-required [what]="'ui.what.ordering' | t" />
       } @else {
         <form [formGroup]="form" class="stack">
-          <div class="card card-pad form-grid three">
-            <app-field [label]="'purchasing.supplier' | t" [error]="err('supplierUid')">
+          <div class="card entry-head">
+            <app-field
+              class="wide"
+              [label]="'purchasing.supplier' | t"
+              [error]="err('supplierUid')"
+            >
               <app-lookup
                 path="/suppliers"
+                [small]="true"
+                [strict]="true"
                 [placeholder]="'purchasing.searchSuppliers' | t"
                 [display]="supplierName"
                 [detail]="supplierDetail"
@@ -78,67 +95,78 @@ type LineGroup = FormGroup<{
                 "
               />
             </app-field>
-            <app-field [label]="'purchasing.expectedDelivery' | t">
-              <input class="input" type="date" formControlName="expectedDate" />
+            <app-field class="narrow" [label]="'purchasing.expectedDelivery' | t">
+              <input class="input sm" type="date" formControlName="expectedDate" />
             </app-field>
             <app-field [label]="'purchasing.note' | t">
-              <input class="input" formControlName="note" />
+              <input class="input sm" formControlName="note" />
             </app-field>
-            <app-field class="full" [label]="'purchasing.currency' | t">
-              <app-currency-rate [(currency)]="currency" [(rate)]="rate" />
+            <app-field class="auto" [label]="'purchasing.currency' | t">
+              <app-currency-rate [compact]="true" [(currency)]="currency" [(rate)]="rate" />
+            </app-field>
+            <div class="row-break"></div>
+            <app-field class="wide" [label]="'purchasing.addProductLabel' | t">
+              <app-lookup
+                #productLookup
+                data-testid="order-product"
+                path="/products"
+                [small]="true"
+                [placeholder]="'purchasing.addAProduct' | t"
+                [display]="productName"
+                [detail]="productDetail"
+                [keepText]="false"
+                (picked)="addLine($event)"
+              />
             </app-field>
           </div>
           <div class="card">
-            <div class="card-head">
-              <h3>{{ 'purchasing.lines' | t }}</h3>
-              <div style="width:min(420px,60%)">
-                <app-lookup
-                  path="/products"
-                  [placeholder]="'purchasing.addAProduct' | t"
-                  [display]="productName"
-                  [detail]="productDetail"
-                  [keepText]="false"
-                  (picked)="addLine($event)"
-                />
-              </div>
-            </div>
             <div class="table-wrap">
-              <table class="table" formArrayName="lines">
+              <table class="table entry" formArrayName="lines">
                 <thead>
                   <tr>
+                    <th class="sn">{{ 'purchasing.sn' | t }}</th>
+                    <th>{{ 'purchasing.code' | t }}</th>
                     <th>{{ 'purchasing.product' | t }}</th>
+                    <th>{{ 'catalogue.packSize' | t }}</th>
                     <th class="right">{{ 'purchasing.quantity' | t }}</th>
                     <th class="right">{{ 'purchasing.unitCost' | t }}</th>
                     <th class="right">{{ 'purchasing.lineTotal' | t }}</th>
-                    <th></th>
+                    <th class="right">{{ 'purchasing.action' | t }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (line of lines.controls; track line; let i = $index) {
                     <tr [formGroupName]="i">
-                      <td class="strong">{{ line.value.productName }}</td>
+                      <td class="sn">{{ i + 1 }}</td>
+                      <td class="muted">{{ line.value.sku || '—' }}</td>
+                      <td class="item strong">{{ line.value.productName }}</td>
+                      <td class="muted">{{ line.value.packSize || '—' }}</td>
                       <td class="right">
                         <input
-                          class="input sm"
-                          style="width:100px"
+                          class="input sm right quantity"
+                          style="width:90px"
                           type="number"
                           min="1"
                           formControlName="quantity"
+                          [attr.aria-label]="cell('purchasing.quantity', line)"
                           (input)="touch()"
+                          (keydown.enter)="$event.preventDefault(); productLookup.focusBox()"
                         />
                       </td>
                       <td class="right">
                         <input
-                          class="input sm"
+                          class="input sm right"
                           style="width:120px"
                           type="number"
                           min="0"
                           step="any"
                           formControlName="unitCost"
+                          [attr.aria-label]="cell('purchasing.unitCost', line)"
                           (input)="touch()"
+                          (keydown.enter)="$event.preventDefault(); productLookup.focusBox()"
                         />
                       </td>
-                      <td class="right">
+                      <td class="right strong">
                         {{ lineTotal(line) | money: currency() }}
                       </td>
                       <td class="right">
@@ -146,7 +174,8 @@ type LineGroup = FormGroup<{
                           class="icon-btn sm"
                           type="button"
                           (click)="removeLine(i)"
-                          [attr.aria-label]="'common.remove' | t"
+                          [title]="'common.remove' | t"
+                          [attr.aria-label]="cell('common.remove', line)"
                         >
                           <app-icon name="trash" [size]="14" />
                         </button>
@@ -154,7 +183,7 @@ type LineGroup = FormGroup<{
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="5">
+                      <td colspan="8">
                         <app-empty
                           icon="bag"
                           [title]="'purchasing.noLinesYet' | t"
@@ -164,26 +193,23 @@ type LineGroup = FormGroup<{
                     </tr>
                   }
                 </tbody>
-                <tfoot>
-                  <tr>
-                    <td colspan="3">{{ 'purchasing.total' | t }}</td>
-                    <td class="right">{{ total() | money: currency() }}</td>
-                    <td></td>
-                  </tr>
-                  @if (currency() !== base()) {
-                    <tr class="muted">
-                      <td colspan="3">
-                        {{ 'ui.t.inBaseAt' | t: { base: base(), rate: rate() | num } }}
-                      </td>
-                      <td class="right">{{ baseTotal() | money }}</td>
-                      <td></td>
-                    </tr>
-                  }
-                </tfoot>
               </table>
             </div>
           </div>
           <div class="sticky-actions">
+            <div class="entry-total">
+              <span>{{ 'purchasing.itemsCount' | t: { count: lines.length } }}</span>
+              <span
+                >{{ 'purchasing.total' | t }}
+                <b data-testid="order-total">{{ total() | money: currency() }}</b></span
+              >
+              @if (currency() !== base()) {
+                <span
+                  >{{ 'ui.t.inBaseAt' | t: { base: base(), rate: rate() | num } }}
+                  {{ baseTotal() | money }}</span
+                >
+              }
+            </div>
             <a class="btn" routerLink="/purchasing/orders">{{ 'purchasing.cancel' | t }}</a>
             <button class="btn primary" type="button" [disabled]="busy()" (click)="save()">
               <app-icon name="check" [size]="16" /> {{ 'purchasing.placeOrder' | t }}
@@ -201,6 +227,8 @@ export default class OrderFormPage {
   private readonly translations = inject(Translations);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly busy = signal(false);
   private readonly version = signal(0);
   protected readonly base = inject(SettingsStore).currency;
@@ -285,12 +313,14 @@ export default class OrderFormPage {
   protected readonly supplierDetail = (s: Supplier) => [s.code, s.paymentTerms].join(' · ');
   protected readonly productName = (p: Product) => p.name;
   protected readonly productDetail = (p: Product) =>
-    [p.genericName, p.sku].filter(Boolean).join(' · ');
+    [p.genericName, p.packSize, p.sku].filter(Boolean).join(' · ');
 
   private line(product?: Product): LineGroup {
     return this.fb.group({
       productUid: [product?.uid ?? '', Validators.required],
       productName: [product?.name ?? ''],
+      sku: [product?.sku ?? ''],
+      packSize: [product?.packSize ?? ''],
       quantity: [1, [Validators.required, Validators.min(1)]],
       unitCost: [product?.costPrice ?? 0, [Validators.required, Validators.min(0)]],
     });
@@ -305,11 +335,30 @@ export default class OrderFormPage {
   }
 
   protected addLine(product: Product | null): void {
-    if (!product || this.lines.controls.some((l) => l.value.productUid === product.uid)) {
+    if (!product) {
       return;
     }
-    this.lines.push(this.line(product));
-    this.touch();
+    let index = this.lines.controls.findIndex((l) => l.value.productUid === product.uid);
+    if (index < 0) {
+      this.lines.push(this.line(product));
+      index = this.lines.length - 1;
+      this.touch();
+    }
+    // Straight to the quantity, of the line already there when the product was added before.
+    afterNextRender(
+      () => {
+        const box =
+          this.host.nativeElement.querySelectorAll<HTMLInputElement>('input.quantity')[index];
+        box?.focus();
+        box?.select();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** The name of a cell's control: "Quantity — Paracetamol 500mg". */
+  protected cell(key: string, line: LineGroup): string {
+    return `${this.translations.t(key)} — ${line.value.productName}`;
   }
 
   protected removeLine(index: number): void {

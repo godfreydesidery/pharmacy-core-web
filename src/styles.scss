@@ -992,6 +992,135 @@ fieldset.consent legend {
   font-size: 12.5px;
 }
 
+/* ---------- filterable drop-down panel (core/ui/select-filter.ts) ---------- */
+.select-panel {
+  position: fixed;
+  z-index: 400;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.select-options {
+  margin-top: 6px;
+  overflow-y: auto;
+}
+.select-options [role='option'] {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.select-options [role='option']:hover,
+.select-options [role='option'].active {
+  background: var(--surface-hover);
+}
+.select-options [aria-selected='true'] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.select-options [aria-disabled='true'] {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+.select-options .none {
+  padding: 10px;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+/* ---------- document entry (purchase order, goods receipt) ---------- */
+.entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 14px;
+  padding: 14px 16px;
+}
+.entry-head > .field {
+  flex: 1 1 180px;
+  gap: 4px;
+}
+.entry-head > .field.wide {
+  flex: 2 1 260px;
+}
+.entry-head > .field.narrow {
+  flex: 0 0 150px;
+}
+.entry-head > .field.auto {
+  flex: 0 1 auto;
+}
+.entry-head > .row-break {
+  flex-basis: 100%;
+}
+.table.entry th {
+  white-space: normal;
+  vertical-align: bottom;
+  padding: 9px 8px;
+  font-size: 11.5px;
+}
+.table.entry td {
+  padding: 7px 8px;
+  vertical-align: middle;
+}
+.table.entry th:first-child,
+.table.entry td:first-child {
+  padding-left: 16px;
+}
+.table.entry th:last-child,
+.table.entry td:last-child {
+  padding-right: 14px;
+}
+.table.entry .sn {
+  width: 32px;
+  color: var(--faint);
+}
+.table.entry .item {
+  min-width: 150px;
+  white-space: normal;
+}
+.table.entry .item small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.table.entry input.right {
+  text-align: right;
+}
+.table.entry tr.skipped td {
+  color: var(--faint);
+}
+.entry-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.entry-total b {
+  color: var(--text);
+  font-size: 16px;
+}
+@media (max-width: 640px) {
+  /* The totals on their own row: next to the buttons, a large total ran off the screen. */
+  .sticky-actions:has(> .entry-total) {
+    flex-wrap: wrap;
+  }
+  .sticky-actions > .entry-total {
+    flex: 1 1 100%;
+  }
+  .entry-head > .field,
+  .entry-head > .field.wide,
+  .entry-head > .field.narrow {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---------- details ---------- */
 .dl {
   display: grid;

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { IdleWatch } from './core/session/idle';
 import { LookService } from './core/ui/look.service';
+import { SelectFilter } from './core/ui/select-filter';
 import { ThemeService } from './core/ui/theme.service';
 import { ConfirmDialogComponent } from './core/ui/confirm';
 import { ConfirmIdentityComponent } from './core/session/confirm-identity';
@@ -31,4 +32,9 @@ export class App {
   protected readonly look = inject(LookService);
   /** Signs out after the pharmacy's inactivity limit, on every page while signed in. */
   protected readonly idle = inject(IdleWatch);
+
+  constructor() {
+    // Every drop-down in the app opens with a box to filter its options.
+    inject(SelectFilter).start();
+  }
 }
