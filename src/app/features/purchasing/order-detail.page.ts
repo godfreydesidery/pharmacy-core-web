@@ -2,22 +2,24 @@ import { SettingsStore } from '../../core/format/settings.store';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { AttachmentsComponent } from '../../core/files/attachments.component';
 import { Api } from '../../core/api/api.service';
-import { PurchaseOrder } from '../../core/api/models';
+import { Branch, PurchaseOrder, Supplier } from '../../core/api/models';
 import { loaded } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { ToastService } from '../../core/ui/toast.service';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { Translations } from '../../core/i18n/translations.store';
+import { OrderPrintComponent } from './order-print.component';
 
 @Component({
   selector: 'app-order-detail',
-  imports: [TranslatePipe, ...SHARED, AttachmentsComponent],
+  imports: [TranslatePipe, ...SHARED, AttachmentsComponent, OrderPrintComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       @if (order.value(); as o) {
-        <div class="page-head">
+        <app-order-print [order]="o" [branch]="branch.value()" [supplier]="supplier.value()" />
+        <div class="page-head no-print">
           <div>
             <a class="muted row" routerLink="/purchasing/orders"
               ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.purchaseOrders' | t }}</a
@@ -31,6 +33,15 @@ import { Translations } from '../../core/i18n/translations.store';
             </p>
           </div>
           <div class="actions">
+            <button
+              class="btn"
+              type="button"
+              data-testid="print-order"
+              [disabled]="branch.loading() || supplier.loading()"
+              (click)="print(o)"
+            >
+              <app-icon name="printer" [size]="16" /> {{ 'purchasing.printPdf' | t }}
+            </button>
             @if (open(o) && session.can('purchasing.receive')) {
               <a
                 class="btn primary"
@@ -46,7 +57,7 @@ import { Translations } from '../../core/i18n/translations.store';
             }
           </div>
         </div>
-        <div class="grid kpis mb">
+        <div class="grid kpis mb no-print">
           <app-stat
             [label]="'purchasing.orderTotal' | t"
             [value]="o.total | compactMoney: o.currency"
@@ -74,7 +85,7 @@ import { Translations } from '../../core/i18n/translations.store';
             [caption]="'purchasing.units' | t"
           />
         </div>
-        <div class="card">
+        <div class="card no-print">
           <div class="table-wrap">
             <table class="table">
               <thead>
@@ -125,7 +136,7 @@ import { Translations } from '../../core/i18n/translations.store';
           }
         </div>
         <app-attachments
-          class="block mt"
+          class="block mt no-print"
           ownerType="PURCHASE_ORDER"
           [ownerUid]="o.uid"
           purpose="INVOICE"
@@ -164,8 +175,27 @@ export default class OrderDetailPage {
   protected readonly order = loaded<PurchaseOrder>(() => ({
     path: `/purchase-orders/${this.uid()}`,
   }));
+  /** Who orders and from whom, in full, for the printed copy. */
+  protected readonly branch = loaded<Branch>(() => {
+    const branch = this.order.value()?.branchUid;
+    return branch ? { path: `/branches/${branch}` } : null;
+  });
+  protected readonly supplier = loaded<Supplier>(() => {
+    const supplier = this.order.value()?.supplierUid;
+    return supplier && this.session.can('partners.view')
+      ? { path: `/suppliers/${supplier}` }
+      : null;
+  });
   protected readonly cancelling = signal(false);
   protected readonly busy = signal(false);
+
+  /** Prints the order; the browser names a saved PDF after the document's title. */
+  protected print(o: PurchaseOrder): void {
+    const title = document.title;
+    document.title = o.number;
+    window.addEventListener('afterprint', () => (document.title = title), { once: true });
+    window.print();
+  }
 
   protected open(o: PurchaseOrder): boolean {
     return o.status === 'ORDERED' || o.status === 'PARTIALLY_RECEIVED';

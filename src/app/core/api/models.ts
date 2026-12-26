@@ -646,6 +646,8 @@ export interface PurchaseOrder {
   /** Base units per 1 order unit, locked when the order was made. */
   exchangeRate: number;
   baseTotal: number;
+  /** The name of who placed it (`createdBy` is their sign-in). */
+  createdByName?: string;
 }
 
 export interface GoodsReceiptLine {

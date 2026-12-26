@@ -6,33 +6,46 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Api, Query } from '../api/api.service';
 import { Page } from '../api/models';
 import { TranslatePipe } from '../i18n/t.pipe';
+import { uniqueId } from './dialog';
 import { IconComponent } from './icon.component';
 
 /**
- * A search box that queries a paged list route with `q` and lets the user pick one result, such
- * as a customer at the POS or a product on a purchase order line.
+ * A filterable dropdown over a paged list route: it opens with the first results and narrows them
+ * (`q`) as the user types, such as a customer at the POS or a product on a purchase order line.
+ * Arrow keys move through the results, Enter picks one, Escape closes them.
  */
 @Component({
   selector: 'app-lookup',
   imports: [IconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'outside($event)' },
+  host: { '(document:click)': 'outside($event)', '(focusout)': 'left($event)' },
   template: `
     <div class="lookup">
       <label class="search" [class.sm]="small()">
         <app-icon name="search" [size]="15" />
         <input
+          #box
+          role="combobox"
+          autocomplete="off"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="open()"
+          [attr.aria-controls]="open() ? listId : null"
+          [attr.aria-activedescendant]="open() && results().length ? listId + '-' + active() : null"
           [attr.id]="inputId()"
           [placeholder]="placeholder() ?? ('ui.lookup.search' | t)"
           [value]="text()"
           (input)="type($any($event.target).value)"
           (focus)="focus()"
+          (click)="reopen()"
+          (keydown.arrowDown)="$event.preventDefault(); move(1)"
+          (keydown.arrowUp)="$event.preventDefault(); move(-1)"
           (keydown.escape)="escape($event)"
-          (keydown.enter)="$event.preventDefault(); pickFirst()"
+          (keydown.enter)="$event.preventDefault(); enter()"
         />
         @if (text()) {
           <button
@@ -44,11 +57,20 @@ import { IconComponent } from './icon.component';
             <app-icon name="x" [size]="14" />
           </button>
         }
+        <app-icon class="caret" [class.up]="open()" name="chevron" [size]="14" />
       </label>
       @if (open()) {
-        <div class="results">
-          @for (item of results(); track $index) {
-            <button type="button" (click)="pick(item)">
+        <div class="results" role="listbox" [id]="listId" (mousedown)="$event.preventDefault()">
+          @for (item of results(); track $index; let i = $index) {
+            <button
+              type="button"
+              role="option"
+              tabindex="-1"
+              [id]="listId + '-' + i"
+              [class.active]="i === active()"
+              [attr.aria-selected]="i === active()"
+              (click)="pick(item)"
+            >
               <b>{{ display()(item) }}</b>
               @if (detail()(item); as d) {
                 <small>{{ d }}</small>
@@ -98,6 +120,13 @@ import { IconComponent } from './icon.component';
       border-radius: 8px;
       cursor: pointer;
     }
+    .caret {
+      transition: transform 0.15s;
+    }
+    .caret.up {
+      transform: rotate(180deg);
+    }
+    .results button.active,
     .results button:hover {
       background: var(--surface-hover);
     }
@@ -130,7 +159,20 @@ export class LookupComponent {
   readonly detail = input<(item: any) => string | null>(() => null);
   /** Keeps the chosen item's label in the box after a pick. */
   readonly keepText = input(true);
+  /** The most results shown at once; typing narrows them. */
+  readonly limit = input(12);
+  /**
+   * The box always shows the chosen item: text typed over it without picking another is put back
+   * on leaving, and an emptied box clears the choice.
+   */
+  readonly strict = input(false);
   readonly picked = output<any>();
+
+  protected readonly listId = uniqueId('lookup');
+  /** The result the arrow keys are on. */
+  protected readonly active = signal(0);
+  private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
+  private chosen = '';
 
   protected readonly text = signal('');
   protected readonly results = signal<unknown[]>([]);
@@ -141,7 +183,13 @@ export class LookupComponent {
 
   /** Shows a label without searching, such as the customer already chosen. */
   setText(value: string): void {
+    this.chosen = value;
     this.text.set(value);
+  }
+
+  /** Puts the cursor in the box, such as after a line is filled in. */
+  focusBox(): void {
+    this.box().nativeElement.focus();
   }
 
   /** What the box shows now: typed, or the chosen item's label. */
@@ -151,7 +199,31 @@ export class LookupComponent {
 
   protected focus(): void {
     this.open.set(true);
+    if (this.keepText()) {
+      this.box().nativeElement.select();
+    }
     void this.search(this.keepText() ? '' : this.text());
+  }
+
+  /** A click in the box that already has the cursor opens the results again. */
+  protected reopen(): void {
+    if (!this.open()) {
+      this.focus();
+    }
+  }
+
+  protected move(step: number): void {
+    if (!this.open()) {
+      this.focus();
+      return;
+    }
+    const count = this.results().length;
+    if (count) {
+      this.active.set((this.active() + step + count) % count);
+      document
+        .getElementById(`${this.listId}-${this.active()}`)
+        ?.scrollIntoView?.({ block: 'nearest' });
+    }
   }
 
   /** Escape closes the results; with them closed it is left to the dialog around, if any. */
@@ -166,31 +238,61 @@ export class LookupComponent {
     this.text.set(value);
     this.open.set(true);
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.search(value), 220);
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      void this.search(value);
+    }, 220);
   }
 
   protected pick(item: unknown): void {
-    this.picked.emit(item);
-    this.text.set(this.keepText() ? this.display()(item) : '');
+    this.setText(this.keepText() ? this.display()(item) : '');
     this.open.set(false);
+    this.picked.emit(item);
   }
 
-  protected pickFirst(): void {
-    const first = this.results()[0];
-    if (first !== undefined) {
-      this.pick(first);
+  /** Picks the result the arrows are on; text just typed (or scanned) is searched for first. */
+  protected async enter(): Promise<void> {
+    if (this.timer !== undefined) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+      await this.search(this.text());
+    }
+    const item = this.results()[this.active()];
+    if (this.open() && item !== undefined) {
+      this.pick(item);
     }
   }
 
   protected clear(): void {
-    this.text.set('');
-    this.picked.emit(null);
+    this.setText('');
     this.results.set([]);
+    this.picked.emit(null);
+  }
+
+  /** Tab to another field closes the results. */
+  protected left(event: FocusEvent): void {
+    const to = event.relatedTarget as Node | null;
+    if (to && !(this.host.nativeElement as HTMLElement).contains(to)) {
+      this.close();
+    }
+  }
+
+  private close(): void {
+    this.open.set(false);
+    if (this.strict() && this.text() !== this.chosen) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+      if (this.text().trim()) {
+        this.text.set(this.chosen);
+      } else {
+        this.clear();
+      }
+    }
   }
 
   protected outside(event: MouseEvent): void {
     if (!(this.host.nativeElement as HTMLElement).contains(event.target as Node)) {
-      this.open.set(false);
+      this.close();
     }
   }
 
@@ -200,11 +302,12 @@ export class LookupComponent {
     try {
       const page = await this.api.get<Page<unknown>>(
         this.path(),
-        { ...this.query(), q, limit: 12 },
+        { ...this.query(), q, limit: this.limit() },
         { silent: true },
       );
       if (mine === this.generation) {
         this.results.set(page.items);
+        this.active.set(0);
       }
     } catch {
       if (mine === this.generation) {

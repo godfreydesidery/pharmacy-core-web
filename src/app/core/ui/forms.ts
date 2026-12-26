@@ -12,7 +12,10 @@ import { IconComponent } from './icon.component';
  * Puts the API's refusal on the form control it names, so the field shows it. Returns whether a
  * control took it; otherwise the caller shows it as a general message.
  */
-export function applyApiError(form: AbstractControl, failure: unknown): boolean {
+export function applyApiError(
+  form: { get(path: string): AbstractControl | null },
+  failure: unknown,
+): boolean {
   const error = ApiError.from(failure);
   const path = error.controlPath;
   if (!path) {
