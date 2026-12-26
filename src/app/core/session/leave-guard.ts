@@ -3,6 +3,7 @@ import { CanDeactivateFn } from '@angular/router';
 import { Translations } from '../i18n/translations.store';
 import { ConfirmService } from '../ui/confirm';
 import { DraftOptions, DraftStore, offerDraft } from './drafts';
+import { SessionStore } from './session.store';
 
 /**
  * A page's check before it is left. `ask` is false when nobody can be asked (the inactivity
@@ -47,8 +48,13 @@ export class LeaveGuard {
   }
 }
 
-/** For a route whose page registers with {@link LeaveGuard}. */
-export const leaveGuard: CanDeactivateFn<unknown> = () => inject(LeaveGuard).canLeave();
+/**
+ * For a route whose page registers with {@link LeaveGuard}. Once the session has ended there is
+ * nothing left to ask: the page was already checked before it ended (see SignOutService), and a
+ * question here would hold a signed-out person on the page.
+ */
+export const leaveGuard: CanDeactivateFn<unknown> = () =>
+  !inject(SessionStore).signedIn() || inject(LeaveGuard).canLeave();
 
 /** The handle {@link guardUnsavedWork} gives back. */
 export interface UnsavedWork {
