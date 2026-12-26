@@ -60,6 +60,7 @@ class FakeApi {
       name: `Product ${uid.slice(1)}`,
       sku: `SKU-${uid}`,
       costPrice: 100,
+      packSize: 'Box of 100',
       trackingMode: 'BATCH_EXPIRY',
     };
   }
@@ -280,6 +281,10 @@ describe('Purchase order and goods receipt entry', () => {
     await pickFirst('[data-testid="order-product"]');
     expect(quantities()).toHaveLength(1);
     expect(document.activeElement).toBe(quantities()[0]);
+    // The search box is empty for the next product; the line keeps the name and the pack size.
+    expect(all<HTMLInputElement>('[data-testid="order-product"] input')[0].value).toBe('');
+    expect(all('tbody tr')[0].textContent).toContain('Product 1');
+    expect(all('tbody tr')[0].textContent).toContain('Box of 100');
     await pickFirst('[data-testid="order-product"]');
     expect(quantities()).toHaveLength(1);
     expect(document.activeElement).toBe(quantities()[0]);

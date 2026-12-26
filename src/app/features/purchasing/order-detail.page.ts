@@ -91,6 +91,7 @@ import { OrderPrintComponent } from './order-print.component';
               <thead>
                 <tr>
                   <th>{{ 'purchasing.product' | t }}</th>
+                  <th>{{ 'catalogue.packSize' | t }}</th>
                   <th class="right">{{ 'purchasing.ordered' | t }}</th>
                   <th class="right">{{ 'purchasing.received' | t }}</th>
                   <th class="right">{{ 'purchasing.outstanding' | t }}</th>
@@ -102,6 +103,7 @@ import { OrderPrintComponent } from './order-print.component';
                 @for (l of o.lines; track l.uid) {
                   <tr>
                     <td class="strong">{{ l.productName }}</td>
+                    <td class="muted">{{ l.packSize || '—' }}</td>
                     <td class="right">{{ l.quantity }}</td>
                     <td class="right">{{ l.receivedQuantity }}</td>
                     <td class="right" [class.text-amber]="l.quantity > l.receivedQuantity">
@@ -114,12 +116,12 @@ import { OrderPrintComponent } from './order-print.component';
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="5">{{ 'purchasing.total' | t }}</td>
+                  <td colspan="6">{{ 'purchasing.total' | t }}</td>
                   <td class="right">{{ o.total | money: o.currency }}</td>
                 </tr>
                 @if (o.currency !== base()) {
                   <tr class="muted">
-                    <td colspan="5">
+                    <td colspan="6">
                       {{
                         'ui.t.lockedRate'
                           | t: { base: base(), rate: o.exchangeRate | num, currency: o.currency }

@@ -27,6 +27,7 @@ const ORDER = {
       uid: 'l1',
       productUid: 'p1',
       productName: 'Paracetamol',
+      packSize: 'Box of 100',
       quantity: 10,
       receivedQuantity: 0,
       unitCost: 150,
@@ -114,10 +115,10 @@ describe('Printing a purchase order', () => {
     const rows = Array.from(doc().querySelectorAll('tbody tr')).map((row) =>
       Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent!.trim()),
     );
-    expect(rows[0].slice(0, 3)).toEqual(['1', 'Paracetamol', '10']);
-    expect(rows[0][3]).toContain('150');
-    expect(rows[0][4]).toContain('1,500');
-    expect(rows[1].slice(0, 3)).toEqual(['2', 'Cetirizine', '4']);
+    expect(rows[0].slice(0, 4)).toEqual(['1', 'Paracetamol', 'Box of 100', '10']);
+    expect(rows[0][4]).toContain('150');
+    expect(rows[0][5]).toContain('1,500');
+    expect(rows[1].slice(0, 4)).toEqual(['2', 'Cetirizine', '—', '4']);
     expect(rows[2].at(-1)).toContain('1,900');
   });
 

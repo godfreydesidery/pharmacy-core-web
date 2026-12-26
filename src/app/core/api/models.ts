@@ -626,6 +626,8 @@ export interface PurchaseOrderLine {
   receivedQuantity: number;
   unitCost: number;
   lineTotal: number;
+  /** The product's pack size now ("Box of 100"); not on the orders of a list. */
+  packSize?: string | null;
 }
 
 export interface PurchaseOrder {

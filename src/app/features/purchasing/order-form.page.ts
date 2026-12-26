@@ -37,6 +37,7 @@ interface OrderDraft {
       productUid: string;
       productName: string;
       sku?: string;
+      packSize?: string;
       quantity: number;
       unitCost: number;
     }[];
@@ -50,6 +51,7 @@ type LineGroup = FormGroup<{
   productUid: FormControl<string>;
   productName: FormControl<string>;
   sku: FormControl<string>;
+  packSize: FormControl<string>;
   quantity: FormControl<number>;
   unitCost: FormControl<number>;
 }>;
@@ -125,6 +127,7 @@ type LineGroup = FormGroup<{
                     <th class="sn">{{ 'purchasing.sn' | t }}</th>
                     <th>{{ 'purchasing.code' | t }}</th>
                     <th>{{ 'purchasing.product' | t }}</th>
+                    <th>{{ 'catalogue.packSize' | t }}</th>
                     <th class="right">{{ 'purchasing.quantity' | t }}</th>
                     <th class="right">{{ 'purchasing.unitCost' | t }}</th>
                     <th class="right">{{ 'purchasing.lineTotal' | t }}</th>
@@ -137,6 +140,7 @@ type LineGroup = FormGroup<{
                       <td class="sn">{{ i + 1 }}</td>
                       <td class="muted">{{ line.value.sku || '—' }}</td>
                       <td class="item strong">{{ line.value.productName }}</td>
+                      <td class="muted">{{ line.value.packSize || '—' }}</td>
                       <td class="right">
                         <input
                           class="input sm right quantity"
@@ -179,7 +183,7 @@ type LineGroup = FormGroup<{
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="7">
+                      <td colspan="8">
                         <app-empty
                           icon="bag"
                           [title]="'purchasing.noLinesYet' | t"
@@ -309,13 +313,14 @@ export default class OrderFormPage {
   protected readonly supplierDetail = (s: Supplier) => [s.code, s.paymentTerms].join(' · ');
   protected readonly productName = (p: Product) => p.name;
   protected readonly productDetail = (p: Product) =>
-    [p.genericName, p.sku].filter(Boolean).join(' · ');
+    [p.genericName, p.packSize, p.sku].filter(Boolean).join(' · ');
 
   private line(product?: Product): LineGroup {
     return this.fb.group({
       productUid: [product?.uid ?? '', Validators.required],
       productName: [product?.name ?? ''],
       sku: [product?.sku ?? ''],
+      packSize: [product?.packSize ?? ''],
       quantity: [1, [Validators.required, Validators.min(1)]],
       unitCost: [product?.costPrice ?? 0, [Validators.required, Validators.min(0)]],
     });

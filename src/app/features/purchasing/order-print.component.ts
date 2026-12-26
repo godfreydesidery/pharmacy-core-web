@@ -86,6 +86,7 @@ import { SessionStore } from '../../core/session/session.store';
           <tr>
             <th>{{ 'purchasing.sn' | t }}</th>
             <th class="wide">{{ 'purchasing.product' | t }}</th>
+            <th>{{ 'catalogue.packSize' | t }}</th>
             <th class="end">{{ 'purchasing.print.quantity' | t }}</th>
             <th class="end">{{ 'purchasing.unitCost' | t }}</th>
             <th class="end">{{ 'purchasing.lineTotal' | t }}</th>
@@ -96,13 +97,14 @@ import { SessionStore } from '../../core/session/session.store';
             <tr>
               <td>{{ $index + 1 }}</td>
               <td>{{ l.productName }}</td>
+              <td>{{ l.packSize || '—' }}</td>
               <td class="end">{{ l.quantity | num }}</td>
               <td class="end">{{ l.unitCost | money: o.currency }}</td>
               <td class="end">{{ l.lineTotal | money: o.currency }}</td>
             </tr>
           }
           <tr class="total">
-            <td colspan="4">{{ 'purchasing.total' | t }}</td>
+            <td colspan="5">{{ 'purchasing.total' | t }}</td>
             <td class="end">{{ o.total | money: o.currency }}</td>
           </tr>
         </tbody>
@@ -219,7 +221,7 @@ import { SessionStore } from '../../core/session/session.store';
         border-bottom: 0.5mm solid #000;
       }
       .wide {
-        width: 45%;
+        width: 36%;
       }
       .end {
         text-align: right;
