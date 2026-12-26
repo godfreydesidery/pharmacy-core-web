@@ -648,8 +648,8 @@ export interface PurchaseOrder {
   /** Base units per 1 order unit, locked when the order was made. */
   exchangeRate: number;
   baseTotal: number;
-  /** The name of who placed it (`createdBy` is their sign-in). */
-  createdByName?: string;
+  /** The name of who placed it (`createdBy` is their sign-in); not on the orders of a list. */
+  createdByName?: string | null;
 }
 
 export interface GoodsReceiptLine {
