@@ -189,8 +189,10 @@ import { FiscalBlockComponent } from './fiscal-block.component';
     @media print {
       .receipt {
         page: receipt;
-        width: 72mm;
-        max-width: 72mm;
+        /* 72 mm of print and the roll's margins, which leave the browser no room for its footer. */
+        width: 80mm;
+        max-width: 80mm;
+        padding: 3mm 4mm !important;
         margin: 0;
         gap: 2mm;
         color: #000;

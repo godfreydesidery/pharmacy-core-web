@@ -114,6 +114,27 @@ async function mayDiscard(
     footer:empty {
       display: none;
     }
+    /* A document printed from the dialog starts at the paper's corner and is as long as it is. */
+    @media print {
+      .modal {
+        position: static;
+        transform: none;
+        animation: none;
+        width: auto;
+        max-height: none;
+        display: block;
+        border: 0;
+      }
+      .body {
+        padding: 0;
+        overflow: visible;
+      }
+      .backdrop,
+      header,
+      footer {
+        display: none;
+      }
+    }
     @keyframes fade {
       from {
         opacity: 0;

@@ -37,12 +37,20 @@ class FakeApi {
   readonly gets: { path: string; query?: Record<string, unknown> }[] = [];
   readonly posts: { path: string; body: any }[] = [];
   refusal: ApiError | null = null;
+  /** The suppliers the box offers first, one per search. */
+  suppliers: { uid: string; name: string }[] = [];
+  prices: Record<string, { productUid: string; unitCost: number }[]> = {};
 
   get<T>(path: string, query?: Record<string, unknown>): Promise<T> {
     this.gets.push({ path, query });
     if (path === '/purchase-orders') return Promise.resolve({ items: [ORDER] } as T);
     if (path.startsWith('/purchase-orders/')) return Promise.resolve(ORDER as T);
     if (path === '/products') return Promise.resolve({ items: [this.product('p1')] } as T);
+    if (path === '/suppliers') {
+      return Promise.resolve({ items: this.suppliers.splice(0, 1) } as T);
+    }
+    const priced = /^\/suppliers\/(\w+)\/prices$/.exec(path);
+    if (priced) return Promise.resolve({ items: this.prices[priced[1]] ?? [] } as T);
     if (path.startsWith('/products/')) return Promise.resolve(this.product(path.slice(10)) as T);
     return Promise.resolve({ items: [] } as T);
   }
@@ -98,6 +106,7 @@ describe('Purchase order and goods receipt entry', () => {
   /** Opens a dropdown and picks its first result with Enter. */
   async function pickFirst(selector: string): Promise<void> {
     const box = el().querySelector<HTMLInputElement>(`${selector} input`)!;
+    box.blur(); // picking again in the same box
     box.focus();
     await settle();
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -288,5 +297,54 @@ describe('Purchase order and goods receipt entry', () => {
     await pickFirst('[data-testid="order-product"]');
     expect(quantities()).toHaveLength(1);
     expect(document.activeElement).toBe(quantities()[0]);
+  });
+
+  const costs = () =>
+    all<HTMLInputElement>('tbody td:nth-child(6) input').map((input) => input.value);
+  const supplierBox = '.entry-head app-field:first-child app-lookup';
+
+  it('shows no table until a product is added', async () => {
+    await open(OrderFormPage);
+    expect(el().querySelector('table')).toBeNull();
+    await pickFirst('[data-testid="order-product"]');
+    expect(el().querySelector('table')).not.toBeNull();
+    await press('tbody .icon-btn');
+    expect(el().querySelector('table')).toBeNull();
+  });
+
+  it("starts from the chosen supplier's price, and follows a change of supplier", async () => {
+    api.suppliers = [
+      { uid: 's1', name: 'Kariakoo' },
+      { uid: 's2', name: 'Msimbazi' },
+      { uid: 's3', name: 'Without prices' },
+    ];
+    api.prices = {
+      s1: [{ productUid: 'p1', unitCost: 85 }],
+      s2: [{ productUid: 'p1', unitCost: 92 }],
+    };
+    await open(OrderFormPage);
+    // The product first: its own cost until there is a supplier.
+    await pickFirst('[data-testid="order-product"]');
+    expect(costs()).toEqual(['100']);
+    await pickFirst(supplierBox);
+    expect(costs()).toEqual(['85']);
+    expect(el().querySelector('[data-testid="listed-price"]')).not.toBeNull();
+    await pickFirst(supplierBox);
+    expect(costs()).toEqual(['92']);
+    await pickFirst(supplierBox);
+    expect(costs()).toEqual(['100']);
+    expect(el().querySelector('[data-testid="listed-price"]')).toBeNull();
+  });
+
+  it('keeps a unit cost a person typed when the supplier changes', async () => {
+    api.suppliers = [{ uid: 's1', name: 'Kariakoo' }];
+    api.prices = { s1: [{ productUid: 'p1', unitCost: 85 }] };
+    await open(OrderFormPage);
+    await pickFirst('[data-testid="order-product"]');
+    type(all<HTMLInputElement>('tbody td:nth-child(6) input')[0], '70');
+    await pickFirst(supplierBox);
+    expect(costs()).toEqual(['70']);
+    await save();
+    expect(api.posts[0].body.lines).toEqual([{ productUid: 'p1', quantity: 1, unitCost: 70 }]);
   });
 });

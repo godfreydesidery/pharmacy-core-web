@@ -26,8 +26,8 @@ import { IconComponent } from './icon.component';
   host: { '(document:click)': 'outside($event)', '(focusout)': 'left($event)' },
   template: `
     <div class="lookup">
-      <label class="search" [class.sm]="small()">
-        <app-icon name="search" [size]="15" />
+      <label class="search" [class.sm]="small()" [class.pill]="pill()">
+        <span class="lens"><app-icon name="search" [size]="15" /></span>
         <input
           #box
           role="combobox"
@@ -60,7 +60,13 @@ import { IconComponent } from './icon.component';
         <app-icon class="caret" [class.up]="open()" name="chevron" [size]="14" />
       </label>
       @if (open()) {
-        <div class="results" role="listbox" [id]="listId" (mousedown)="$event.preventDefault()">
+        <div
+          class="results"
+          [class.pill]="pill()"
+          role="listbox"
+          [id]="listId"
+          (mousedown)="$event.preventDefault()"
+        >
           @for (item of results(); track $index; let i = $index) {
             <button
               type="button"
@@ -96,6 +102,42 @@ import { IconComponent } from './icon.component';
     .search.sm {
       height: 32px;
     }
+    .search.pill {
+      height: 34px;
+      padding: 0 10px 0 4px;
+      border-color: transparent;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1.5px var(--primary);
+      transition:
+        background 0.15s,
+        box-shadow 0.15s;
+    }
+    .search.pill:hover {
+      background: var(--primary-soft-2);
+    }
+    .search.pill:focus-within {
+      background: var(--surface);
+      box-shadow: var(--ring);
+    }
+    .lens {
+      display: contents;
+    }
+    .search.pill .lens {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .search.pill .lens app-icon {
+      color: var(--surface);
+    }
+    .search.pill .caret {
+      color: var(--primary);
+    }
     .results {
       position: absolute;
       left: 0;
@@ -109,6 +151,11 @@ import { IconComponent } from './icon.component';
       overflow-y: auto;
       z-index: 60;
       padding: 4px;
+    }
+    /* The box is short; the names in its results still read whole. */
+    .results.pill {
+      right: auto;
+      width: max(100%, min(380px, calc(100vw - 64px)));
     }
     .results button {
       display: block;
@@ -155,6 +202,8 @@ export class LookupComponent {
   /** The search box's id, so a label outside the lookup can name it (its for attribute). */
   readonly inputId = input<string | null>(null);
   readonly small = input(false);
+  /** A short, rounded box in the app's own colour, for the main searches of a page. */
+  readonly pill = input(false);
   readonly display = input<(item: any) => string>((item) => String(item?.name ?? ''));
   readonly detail = input<(item: any) => string | null>(() => null);
   /** Keeps the chosen item's label in the box after a pick. */
@@ -173,6 +222,7 @@ export class LookupComponent {
   protected readonly active = signal(0);
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   private chosen = '';
+  private quiet = false;
 
   protected readonly text = signal('');
   protected readonly results = signal<unknown[]>([]);
@@ -187,9 +237,11 @@ export class LookupComponent {
     this.text.set(value);
   }
 
-  /** Puts the cursor in the box, such as after a line is filled in. */
-  focusBox(): void {
+  /** Puts the cursor in the box, such as after a line is filled in; quietly, with no results yet. */
+  focusBox(quietly = false): void {
+    this.quiet = quietly;
     this.box().nativeElement.focus();
+    this.quiet = false;
   }
 
   /** What the box shows now: typed, or the chosen item's label. */
@@ -198,6 +250,9 @@ export class LookupComponent {
   }
 
   protected focus(): void {
+    if (this.quiet) {
+      return;
+    }
     this.open.set(true);
     if (this.keepText()) {
       this.box().nativeElement.select();

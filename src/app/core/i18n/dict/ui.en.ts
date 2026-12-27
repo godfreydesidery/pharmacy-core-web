@@ -128,7 +128,6 @@ export const UI_EN: Readonly<Record<string, string>> = {
   'ui.empty.tenants': 'Register the first pharmacy business.',
   'ui.empty.posProducts': 'Nothing matches, or no stock has been received here yet.',
   'ui.empty.posCart': 'Tap a product or scan a barcode.',
-  'ui.empty.orderLines': 'Search for a product above to add it.',
   'ui.empty.receiptLines': 'Add the products in the delivery.',
   'ui.empty.insurance': 'Enrol the customer in a scheme to bill an insurer at the till.',
   'ui.empty.receivables':
@@ -486,4 +485,5 @@ export const UI_EN: Readonly<Record<string, string>> = {
     'Someone else changed this; reload to see their change. Reloading drops the changes you made here.',
   'ui.stale.reload': 'Reload',
   'ui.stale.keep': 'Keep editing',
+  'ui.success': 'Success',
 };

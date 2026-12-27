@@ -5,7 +5,8 @@ import { NO_BRANCH, SILENT } from './api.interceptor';
 
 export const API_BASE = '/api/v1';
 
-export type QueryValue = string | number | boolean | null | undefined;
+/** A list goes as the parameter repeated: `productUid=a&productUid=b`. */
+export type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 export type Query = Record<string, QueryValue>;
 
 export interface RequestOptions {
@@ -21,7 +22,11 @@ export interface RequestOptions {
 export function toParams(query: Query = {}): HttpParams {
   let params = new HttpParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== null && value !== undefined && value !== '') {
+    if (Array.isArray(value)) {
+      for (const each of value) {
+        params = params.append(key, each);
+      }
+    } else if (value !== null && value !== undefined && value !== '') {
       params = params.set(key, String(value));
     }
   }

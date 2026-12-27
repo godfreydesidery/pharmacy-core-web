@@ -78,7 +78,12 @@ const TERMS: PaymentTerms[] = ['COD', 'NET_15', 'NET_30', 'NET_45', 'NET_60'];
                   <td class="mono">{{ s.tin ?? '—' }}</td>
                   <td>{{ s.paymentTerms | label }}</td>
                   <td><app-status [value]="s.active ? 'ACTIVE' : 'INACTIVE'" /></td>
-                  <td class="right">
+                  <td class="right nowrap">
+                    @if (session.can('purchasing.view')) {
+                      <a class="btn sm" [routerLink]="['/suppliers', s.uid, 'prices']">
+                        <app-icon name="receipt" [size]="14" /> {{ 'purchasing.prices.open' | t }}
+                      </a>
+                    }
                     @if (session.can('partners.manage')) {
                       <button class="btn sm" type="button" (click)="edit(s)">
                         <app-icon name="edit" [size]="14" /> {{ 'partners.edit' | t }}

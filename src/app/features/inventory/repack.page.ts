@@ -370,24 +370,26 @@ interface Row {
 
     <app-modal [open]="!!label()" [title]="'repack.label' | t" (closed)="label.set(null)">
       @if (label(); as t) {
-        <div class="drug-label">
-          <b class="pharmacy">{{ session.tenant()?.name }}</b>
-          <div class="name">{{ t.outputProductName }}</div>
-          <div class="row between">
-            <span
-              >{{ 'repack.batch' | t }}: <b class="mono">{{ t.outputBatchNumber }}</b></span
-            ><span
-              >{{ 'repack.expiry' | t }}: <b>{{ t.outputExpiryDate ?? '—' }}</b></span
-            >
+        <div class="print-area">
+          <div class="drug-label">
+            <b class="pharmacy">{{ session.tenant()?.name }}</b>
+            <div class="name">{{ t.outputProductName }}</div>
+            <div class="row between">
+              <span
+                >{{ 'repack.batch' | t }}: <b class="mono">{{ t.outputBatchNumber }}</b></span
+              ><span
+                >{{ 'repack.expiry' | t }}: <b>{{ t.outputExpiryDate ?? '—' }}</b></span
+              >
+            </div>
+            <div class="muted small">
+              {{ 'repack.from' | t }}:
+              @for (i of t.inputs; track $index) {
+                {{ i.productName }} ({{ i.batchNumber }})
+              }
+            </div>
+            <div class="directions">{{ directions() || ('repack.directionsPlaceholder' | t) }}</div>
+            <div class="muted small">{{ t.number }} · {{ t.createdAt | when }}</div>
           </div>
-          <div class="muted small">
-            {{ 'repack.from' | t }}:
-            @for (i of t.inputs; track $index) {
-              {{ i.productName }} ({{ i.batchNumber }})
-            }
-          </div>
-          <div class="directions">{{ directions() || ('repack.directionsPlaceholder' | t) }}</div>
-          <div class="muted small">{{ t.number }} · {{ t.createdAt | when }}</div>
         </div>
         <app-field class="no-print mt" [label]="'repack.directions' | t">
           <input

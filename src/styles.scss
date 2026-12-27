@@ -1052,6 +1052,9 @@ fieldset.consent legend {
 .entry-head > .field.auto {
   flex: 0 1 auto;
 }
+.entry-head.short > .field.wide {
+  flex: 0 1 300px;
+}
 .entry-head > .row-break {
   flex-basis: 100%;
 }
@@ -1262,11 +1265,53 @@ fieldset.consent legend {
     position: absolute;
     inset: 0 0 auto 0;
     width: 100%;
+    /* The paper's margins, on every sheet (see @page below). */
+    padding: 12mm !important;
+    box-decoration-break: clone;
+  }
+  /* A document shown as a card: its frame would run along the paper's edge. */
+  .card.print-area {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  /* Paper does not scroll, and has nothing to press. */
+  .print-area .table-wrap {
+    overflow: visible;
+  }
+  .print-area .pager .size,
+  .print-area .pager .pages {
+    display: none;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+.print-only {
+  display: none;
+}
+/*
+ * No page margin, so the browser has no room for its own header and footer (the page's address,
+ * the date): documents carry the pharmacy's heading only. The margins are the document's padding,
+ * which box-decoration-break repeats on every sheet.
+ */
+@page {
+  margin: 0;
+}
+/* A browser without it keeps the page's margin: a second sheet must not start at the paper's edge. */
+@supports not (box-decoration-break: clone) {
+  @page {
+    margin: 12mm;
+  }
+  @media print {
+    .print-area {
+      padding: 0 !important;
+    }
   }
 }
 /* A till receipt prints on an 80 mm roll: the printer's paper, with small margins (UX-15). */
 @page receipt {
-  margin: 3mm 4mm;
+  margin: 0;
 }
 
 /* Files: attachment panels sit under the record they belong to. */

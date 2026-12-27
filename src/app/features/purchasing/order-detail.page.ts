@@ -10,6 +10,7 @@ import { ToastService } from '../../core/ui/toast.service';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { Translations } from '../../core/i18n/translations.store';
 import { OrderPrintComponent } from './order-print.component';
+import { printNamed } from './print-document';
 
 @Component({
   selector: 'app-order-detail',
@@ -21,9 +22,18 @@ import { OrderPrintComponent } from './order-print.component';
         <app-order-print [order]="o" [branch]="branch.value()" [supplier]="supplier.value()" />
         <div class="page-head no-print">
           <div>
-            <a class="muted row" routerLink="/purchasing/orders"
-              ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.purchaseOrders' | t }}</a
-            >
+            @if (from() || to()) {
+              <a
+                class="muted row"
+                routerLink="/purchasing/orders/report"
+                [queryParams]="{ from: from(), to: to() }"
+                ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.ordersReport' | t }}</a
+              >
+            } @else {
+              <a class="muted row" routerLink="/purchasing/orders"
+                ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.purchaseOrders' | t }}</a
+              >
+            }
             <h1 class="row" style="margin-top:6px">
               {{ o.number }} <app-status [value]="o.status" />
             </h1>
@@ -38,7 +48,7 @@ import { OrderPrintComponent } from './order-print.component';
               type="button"
               data-testid="print-order"
               [disabled]="branch.loading() || supplier.loading()"
-              (click)="print(o)"
+              (click)="print(o.number)"
             >
               <app-icon name="printer" [size]="16" /> {{ 'purchasing.printPdf' | t }}
             </button>
@@ -174,6 +184,9 @@ export default class OrderDetailPage {
   private readonly toasts = inject(ToastService);
   private readonly translations = inject(Translations);
   readonly uid = input.required<string>();
+  /** The days of the report the order was opened from, to go back to it. */
+  readonly from = input<string | undefined>();
+  readonly to = input<string | undefined>();
   protected readonly order = loaded<PurchaseOrder>(() => ({
     path: `/purchase-orders/${this.uid()}`,
   }));
@@ -189,15 +202,8 @@ export default class OrderDetailPage {
       : null;
   });
   protected readonly cancelling = signal(false);
+  protected readonly print = printNamed;
   protected readonly busy = signal(false);
-
-  /** Prints the order; the browser names a saved PDF after the document's title. */
-  protected print(o: PurchaseOrder): void {
-    const title = document.title;
-    document.title = o.number;
-    window.addEventListener('afterprint', () => (document.title = title), { once: true });
-    window.print();
-  }
 
   protected open(o: PurchaseOrder): boolean {
     return o.status === 'ORDERED' || o.status === 'PARTIALLY_RECEIVED';

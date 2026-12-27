@@ -141,408 +141,420 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
         </div>
       </div>
 
-      @switch (tab()) {
-        @case ('balance') {
-          @if (balance.value(); as b) {
-            <div class="grid two">
-              <div class="card">
-                <div class="card-pad">
-                  <h3>{{ 'statements.assets' | t }}</h3>
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <tbody>
-                      @for (l of b.assets.lines; track l.code) {
-                        <tr>
-                          <td class="mono">{{ l.code }}</td>
-                          <td class="account">{{ l.name | account: l.code }}</td>
-                          <td class="right">{{ l.balance | money }}</td>
+      <div class="print-area">
+        <div class="print-only" style="margin-bottom: 14px">
+          <b>{{ session.tenant()?.name }}</b>
+          <h2>{{ 'statements.tab.' + tab() | t }}</h2>
+          <p>
+            @if (tab() === 'vat' || tab() === 'cashiers' || tab() === 'writedown') {
+              {{ from() | day }} –
+            }
+            {{ to() | day }}
+          </p>
+        </div>
+        @switch (tab()) {
+          @case ('balance') {
+            @if (balance.value(); as b) {
+              <div class="grid two">
+                <div class="card">
+                  <div class="card-pad">
+                    <h3>{{ 'statements.assets' | t }}</h3>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <tbody>
+                        @for (l of b.assets.lines; track l.code) {
+                          <tr>
+                            <td class="mono">{{ l.code }}</td>
+                            <td class="account">{{ l.name | account: l.code }}</td>
+                            <td class="right">{{ l.balance | money }}</td>
+                          </tr>
+                        }
+                        <tr class="strong">
+                          <td></td>
+                          <td>{{ 'statements.totalAssets' | t }}</td>
+                          <td class="right">{{ b.assets.total | money }}</td>
                         </tr>
-                      }
-                      <tr class="strong">
-                        <td></td>
-                        <td>{{ 'statements.totalAssets' | t }}</td>
-                        <td class="right">{{ b.assets.total | money }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-pad">
+                    <h3>{{ 'statements.liabilitiesEquity' | t }}</h3>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <tbody>
+                        @for (l of b.liabilities.lines; track l.code) {
+                          <tr>
+                            <td class="mono">{{ l.code }}</td>
+                            <td class="account">{{ l.name | account: l.code }}</td>
+                            <td class="right">{{ l.balance | money }}</td>
+                          </tr>
+                        }
+                        @for (l of b.equity.lines; track l.code) {
+                          <tr>
+                            <td class="mono">{{ l.code }}</td>
+                            <td class="account">{{ l.name | account: l.code }}</td>
+                            <td class="right">{{ l.balance | money }}</td>
+                          </tr>
+                        }
+                        <tr>
+                          <td></td>
+                          <td>{{ 'statements.currentEarnings' | t }}</td>
+                          <td class="right">{{ b.currentEarnings | money }}</td>
+                        </tr>
+                        <tr class="strong">
+                          <td></td>
+                          <td>{{ 'statements.totalLiabilitiesEquity' | t }}</td>
+                          <td class="right">{{ b.liabilitiesAndEquity | money }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
-              <div class="card">
-                <div class="card-pad">
-                  <h3>{{ 'statements.liabilitiesEquity' | t }}</h3>
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <tbody>
-                      @for (l of b.liabilities.lines; track l.code) {
-                        <tr>
-                          <td class="mono">{{ l.code }}</td>
-                          <td class="account">{{ l.name | account: l.code }}</td>
-                          <td class="right">{{ l.balance | money }}</td>
-                        </tr>
-                      }
-                      @for (l of b.equity.lines; track l.code) {
-                        <tr>
-                          <td class="mono">{{ l.code }}</td>
-                          <td class="account">{{ l.name | account: l.code }}</td>
-                          <td class="right">{{ l.balance | money }}</td>
-                        </tr>
-                      }
-                      <tr>
-                        <td></td>
-                        <td>{{ 'statements.currentEarnings' | t }}</td>
-                        <td class="right">{{ b.currentEarnings | money }}</td>
-                      </tr>
-                      <tr class="strong">
-                        <td></td>
-                        <td>{{ 'statements.totalLiabilitiesEquity' | t }}</td>
-                        <td class="right">{{ b.liabilitiesAndEquity | money }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-            <p class="mt" [class.text-red]="!b.balanced">
-              {{ (b.balanced ? 'statements.balanced' : 'statements.notBalanced') | t }}
-            </p>
+              <p class="mt" [class.text-red]="!b.balanced">
+                {{ (b.balanced ? 'statements.balanced' : 'statements.notBalanced') | t }}
+              </p>
+            }
           }
-        }
-        @case ('trial') {
-          @if (trial.value(); as tb) {
+          @case ('trial') {
+            @if (trial.value(); as tb) {
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'statements.code' | t }}</th>
+                        <th>{{ 'statements.account' | t }}</th>
+                        <th class="right">{{ 'statements.debit' | t }}</th>
+                        <th class="right">{{ 'statements.credit' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (l of tb.lines; track l.code) {
+                        @if (l.debit || l.credit) {
+                          <tr>
+                            <td class="mono">{{ l.code }}</td>
+                            <td>{{ l.name | account: l.code }}</td>
+                            <td class="right">{{ l.debit | money }}</td>
+                            <td class="right">{{ l.credit | money }}</td>
+                          </tr>
+                        }
+                      }
+                      <tr class="strong">
+                        <td></td>
+                        <td>{{ 'statements.total' | t }}</td>
+                        <td class="right">{{ tb.totalDebit | money }}</td>
+                        <td class="right">{{ tb.totalCredit | money }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          }
+          @case ('vat') {
+            @if (vat.value(); as v) {
+              <div class="grid kpis">
+                <app-stat
+                  [label]="'statements.outputVat' | t"
+                  [value]="v.outputVat | money"
+                  icon="receipt"
+                  tone="blue"
+                />
+                <app-stat
+                  [label]="'statements.vatReversed' | t"
+                  [value]="v.vatReversed | money"
+                  icon="undo"
+                  tone="amber"
+                />
+                <app-stat
+                  [label]="'vat.inputVat' | t"
+                  [value]="v.inputVat ?? 0 | money"
+                  icon="truck"
+                  tone="purple"
+                />
+                <app-stat
+                  [label]="'statements.netPayable' | t"
+                  [value]="v.netPayable | money"
+                  icon="wallet"
+                  [tone]="v.netPayable < 0 ? 'amber' : 'green'"
+                  [caption]="'vat.netPayableHint' | t"
+                />
+              </div>
+              @if (v.categories?.length) {
+                <div class="card mt" data-testid="vat-categories">
+                  <div class="card-head">
+                    <h3>{{ 'vat.byCategory' | t }}</h3>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th>{{ 'vat.category' | t }}</th>
+                          <th class="right">{{ 'vat.salesNet' | t }}</th>
+                          <th class="right">{{ 'vat.salesTax' | t }}</th>
+                          <th class="right">{{ 'vat.returnsNet' | t }}</th>
+                          <th class="right">{{ 'vat.returnsTax' | t }}</th>
+                          <th class="right">{{ 'vat.net' | t }}</th>
+                          <th class="right">{{ 'vat.tax' | t }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of v.categories; track c.category) {
+                          <tr>
+                            <td>{{ 'enum.' + c.category | t }}</td>
+                            <td class="right">{{ c.salesNet | money }}</td>
+                            <td class="right">{{ c.salesTax | money }}</td>
+                            <td class="right">{{ c.returnsNet | money }}</td>
+                            <td class="right">{{ c.returnsTax | money }}</td>
+                            <td class="right strong">{{ c.net | money }}</td>
+                            <td class="right strong">{{ c.tax | money }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+              @if (v.nonReclaimableInputVat !== undefined) {
+                <div class="grid kpis mt" data-testid="vat-apportionment">
+                  <app-stat
+                    [label]="'vatReport.beforeApportionment' | t"
+                    [value]="v.inputVatBeforeApportionment ?? 0 | money"
+                    icon="truck"
+                    tone="purple"
+                  />
+                  <app-stat
+                    [label]="'vatReport.nonReclaimable' | t"
+                    [value]="v.nonReclaimableInputVat | money"
+                    icon="minus"
+                    tone="amber"
+                  />
+                  <app-stat
+                    [label]="'vatReport.reclaimable' | t"
+                    [value]="v.reclaimableInputVat ?? v.inputVat ?? 0 | money"
+                    icon="check"
+                    tone="green"
+                  />
+                </div>
+              }
+              @if (v.apportionments?.length) {
+                <div class="card mt">
+                  <div class="card-head">
+                    <h3>{{ 'vatReport.apportionment' | t }}</h3>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th>{{ 'writedownReport.period' | t }}</th>
+                          <th>{{ 'apportion.method' | t }}</th>
+                          <th class="right">{{ 'vatReport.ratio' | t }}</th>
+                          <th class="right">{{ 'vatReport.nonReclaimable' | t }}</th>
+                          <th class="right">{{ 'writedownReport.adjustment' | t }}</th>
+                          <th>{{ 'writedownReport.journal' | t }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (a of v.apportionments; track a.uid) {
+                          <tr>
+                            <td>{{ a.period }} · {{ 'vatReport.kind.' + a.kind | t }}</td>
+                            <td>{{ 'vatReport.method.' + a.method | t }}</td>
+                            <td class="right">{{ a.ratioPercent }}%</td>
+                            <td class="right">{{ a.nonReclaimable | money }}</td>
+                            <td class="right">{{ a.adjustment | money }}</td>
+                            <td class="mono">{{ a.journalNumber ?? '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+              @if (v.debitNotes; as d) {
+                <div class="card mt" data-testid="vat-debit-notes">
+                  <div class="card-head">
+                    <h3>{{ 'vatReport.debitNotes' | t }}</h3>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                          <th class="right">{{ 'vatReport.net' | t }}</th>
+                          <th class="right">{{ 'vatReport.vat' | t }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>{{ 'vatReport.salesDebitNotes' | t }}</td>
+                          <td class="right">{{ d.salesNet | money }}</td>
+                          <td class="right">{{ d.salesTax | money }}</td>
+                        </tr>
+                        <tr>
+                          <td>{{ 'vatReport.purchaseDebitNotes' | t }}</td>
+                          <td class="right">{{ d.purchasesNet | money }}</td>
+                          <td class="right">{{ d.purchasesVat | money }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+            }
+          }
+          @case ('writedown') {
+            <p class="muted mb">{{ 'writedownReport.sub' | t }}</p>
+            @for (run of writedown.value() ?? []; track run.uid) {
+              <div class="card mb" [attr.data-testid]="'writedown-' + run.period">
+                <div class="card-head row between wrap">
+                  <h3>{{ run.period }}</h3>
+                  <span class="muted mono">{{ run.journalNumber ?? '—' }}</span>
+                </div>
+                @if (!run.enabled) {
+                  <p class="muted card-pad">{{ 'writedownReport.off' | t }}</p>
+                }
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'writedownReport.branch' | t }}</th>
+                        <th>{{ 'writedown.days' | t }}</th>
+                        <th class="right">{{ 'writedown.percent' | t }}</th>
+                        <th class="right">{{ 'writedownReport.costAtRisk' | t }}</th>
+                        <th class="right">{{ 'writedownReport.provision' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (b of run.branches; track b.branchUid) {
+                        @for (band of b.bands; track band.daysToExpiry; let first = $first) {
+                          <tr>
+                            <td>{{ first ? branchName(b.branchUid) : '' }}</td>
+                            <td>
+                              {{
+                                band.daysToExpiry === 0
+                                  ? ('writedown.expired' | t)
+                                  : ('writedown.within' | t: { days: band.daysToExpiry })
+                              }}
+                            </td>
+                            <td class="right">{{ band.percent }}%</td>
+                            <td class="right">{{ band.costAtRisk | money }}</td>
+                            <td class="right">{{ band.provision | money }}</td>
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colspan="3">
+                          {{ 'writedownReport.stockAtCost' | t }}: {{ run.stockAtCost | money }}
+                        </td>
+                        <td class="right">
+                          {{ 'writedownReport.previous' | t }}: {{ run.previousProvision | money }}
+                        </td>
+                        <td class="right strong">
+                          {{ run.provision | money }}
+                          <br /><small class="muted"
+                            >{{ 'writedownReport.adjustment' | t }}:
+                            {{ run.adjustment | money }}</small
+                          >
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            } @empty {
+              <div class="card card-pad muted" data-testid="writedown-none">
+                {{ 'writedownReport.none' | t }}
+              </div>
+            }
+          }
+          @case ('stock') {
             <div class="card">
               <div class="table-wrap">
                 <table class="table">
                   <thead>
                     <tr>
-                      <th>{{ 'statements.code' | t }}</th>
-                      <th>{{ 'statements.account' | t }}</th>
-                      <th class="right">{{ 'statements.debit' | t }}</th>
-                      <th class="right">{{ 'statements.credit' | t }}</th>
+                      <th>{{ 'statements.branch' | t }}</th>
+                      <th class="right">{{ 'statements.products' | t }}</th>
+                      <th class="right">{{ 'statements.expired' | t }}</th>
+                      <th class="right">{{ 'statements.costValue' | t }}</th>
+                      <th class="right">{{ 'statements.retailValue' | t }}</th>
+                      <th class="right">{{ 'stock.noCost.column' | t }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (l of tb.lines; track l.code) {
-                      @if (l.debit || l.credit) {
-                        <tr>
-                          <td class="mono">{{ l.code }}</td>
-                          <td>{{ l.name | account: l.code }}</td>
-                          <td class="right">{{ l.debit | money }}</td>
-                          <td class="right">{{ l.credit | money }}</td>
-                        </tr>
-                      }
+                    @for (s of stock.value() ?? []; track s.branchUid) {
+                      <tr>
+                        <td>{{ s.branchName }}</td>
+                        <td class="right">{{ s.products }}</td>
+                        <td class="right">{{ s.expired }}</td>
+                        <td class="right">{{ s.costValue | money }}</td>
+                        <td class="right">{{ s.retailValue | money }}</td>
+                        <td class="right" data-testid="valuation-no-cost">
+                          @if (s.noCostBatches) {
+                            {{
+                              'stock.noCost.batches'
+                                | t: { batches: s.noCostBatches, units: s.noCostQuantity ?? 0 }
+                            }}
+                          } @else {
+                            <span class="faint">—</span>
+                          }
+                        </td>
+                      </tr>
                     }
-                    <tr class="strong">
-                      <td></td>
-                      <td>{{ 'statements.total' | t }}</td>
-                      <td class="right">{{ tb.totalDebit | money }}</td>
-                      <td class="right">{{ tb.totalCredit | money }}</td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
             </div>
           }
-        }
-        @case ('vat') {
-          @if (vat.value(); as v) {
-            <div class="grid kpis">
-              <app-stat
-                [label]="'statements.outputVat' | t"
-                [value]="v.outputVat | money"
-                icon="receipt"
-                tone="blue"
-              />
-              <app-stat
-                [label]="'statements.vatReversed' | t"
-                [value]="v.vatReversed | money"
-                icon="undo"
-                tone="amber"
-              />
-              <app-stat
-                [label]="'vat.inputVat' | t"
-                [value]="v.inputVat ?? 0 | money"
-                icon="truck"
-                tone="purple"
-              />
-              <app-stat
-                [label]="'statements.netPayable' | t"
-                [value]="v.netPayable | money"
-                icon="wallet"
-                [tone]="v.netPayable < 0 ? 'amber' : 'green'"
-                [caption]="'vat.netPayableHint' | t"
-              />
-            </div>
-            @if (v.categories?.length) {
-              <div class="card mt" data-testid="vat-categories">
-                <div class="card-head">
-                  <h3>{{ 'vat.byCategory' | t }}</h3>
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr>
-                        <th>{{ 'vat.category' | t }}</th>
-                        <th class="right">{{ 'vat.salesNet' | t }}</th>
-                        <th class="right">{{ 'vat.salesTax' | t }}</th>
-                        <th class="right">{{ 'vat.returnsNet' | t }}</th>
-                        <th class="right">{{ 'vat.returnsTax' | t }}</th>
-                        <th class="right">{{ 'vat.net' | t }}</th>
-                        <th class="right">{{ 'vat.tax' | t }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (c of v.categories; track c.category) {
-                        <tr>
-                          <td>{{ 'enum.' + c.category | t }}</td>
-                          <td class="right">{{ c.salesNet | money }}</td>
-                          <td class="right">{{ c.salesTax | money }}</td>
-                          <td class="right">{{ c.returnsNet | money }}</td>
-                          <td class="right">{{ c.returnsTax | money }}</td>
-                          <td class="right strong">{{ c.net | money }}</td>
-                          <td class="right strong">{{ c.tax | money }}</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            }
-            @if (v.nonReclaimableInputVat !== undefined) {
-              <div class="grid kpis mt" data-testid="vat-apportionment">
-                <app-stat
-                  [label]="'vatReport.beforeApportionment' | t"
-                  [value]="v.inputVatBeforeApportionment ?? 0 | money"
-                  icon="truck"
-                  tone="purple"
-                />
-                <app-stat
-                  [label]="'vatReport.nonReclaimable' | t"
-                  [value]="v.nonReclaimableInputVat | money"
-                  icon="minus"
-                  tone="amber"
-                />
-                <app-stat
-                  [label]="'vatReport.reclaimable' | t"
-                  [value]="v.reclaimableInputVat ?? v.inputVat ?? 0 | money"
-                  icon="check"
-                  tone="green"
-                />
-              </div>
-            }
-            @if (v.apportionments?.length) {
-              <div class="card mt">
-                <div class="card-head">
-                  <h3>{{ 'vatReport.apportionment' | t }}</h3>
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr>
-                        <th>{{ 'writedownReport.period' | t }}</th>
-                        <th>{{ 'apportion.method' | t }}</th>
-                        <th class="right">{{ 'vatReport.ratio' | t }}</th>
-                        <th class="right">{{ 'vatReport.nonReclaimable' | t }}</th>
-                        <th class="right">{{ 'writedownReport.adjustment' | t }}</th>
-                        <th>{{ 'writedownReport.journal' | t }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (a of v.apportionments; track a.uid) {
-                        <tr>
-                          <td>{{ a.period }} · {{ 'vatReport.kind.' + a.kind | t }}</td>
-                          <td>{{ 'vatReport.method.' + a.method | t }}</td>
-                          <td class="right">{{ a.ratioPercent }}%</td>
-                          <td class="right">{{ a.nonReclaimable | money }}</td>
-                          <td class="right">{{ a.adjustment | money }}</td>
-                          <td class="mono">{{ a.journalNumber ?? '—' }}</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            }
-            @if (v.debitNotes; as d) {
-              <div class="card mt" data-testid="vat-debit-notes">
-                <div class="card-head">
-                  <h3>{{ 'vatReport.debitNotes' | t }}</h3>
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr>
-                        <th></th>
-                        <th class="right">{{ 'vatReport.net' | t }}</th>
-                        <th class="right">{{ 'vatReport.vat' | t }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>{{ 'vatReport.salesDebitNotes' | t }}</td>
-                        <td class="right">{{ d.salesNet | money }}</td>
-                        <td class="right">{{ d.salesTax | money }}</td>
-                      </tr>
-                      <tr>
-                        <td>{{ 'vatReport.purchaseDebitNotes' | t }}</td>
-                        <td class="right">{{ d.purchasesNet | money }}</td>
-                        <td class="right">{{ d.purchasesVat | money }}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            }
-          }
-        }
-        @case ('writedown') {
-          <p class="muted mb">{{ 'writedownReport.sub' | t }}</p>
-          @for (run of writedown.value() ?? []; track run.uid) {
-            <div class="card mb" [attr.data-testid]="'writedown-' + run.period">
-              <div class="card-head row between wrap">
-                <h3>{{ run.period }}</h3>
-                <span class="muted mono">{{ run.journalNumber ?? '—' }}</span>
-              </div>
-              @if (!run.enabled) {
-                <p class="muted card-pad">{{ 'writedownReport.off' | t }}</p>
-              }
+          @case ('cashiers') {
+            <div class="card">
               <div class="table-wrap">
                 <table class="table">
                   <thead>
                     <tr>
-                      <th>{{ 'writedownReport.branch' | t }}</th>
-                      <th>{{ 'writedown.days' | t }}</th>
-                      <th class="right">{{ 'writedown.percent' | t }}</th>
-                      <th class="right">{{ 'writedownReport.costAtRisk' | t }}</th>
-                      <th class="right">{{ 'writedownReport.provision' | t }}</th>
+                      <th>{{ 'statements.cashier' | t }}</th>
+                      <th class="right">{{ 'statements.sales' | t }}</th>
+                      <th class="right">{{ 'statements.total' | t }}</th>
+                      <th class="right">{{ 'statements.refunded' | t }}</th>
+                      <th class="right">{{ 'statements.cashToHandOver' | t }}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (b of run.branches; track b.branchUid) {
-                      @for (band of b.bands; track band.daysToExpiry; let first = $first) {
-                        <tr>
-                          <td>{{ first ? branchName(b.branchUid) : '' }}</td>
-                          <td>
-                            {{
-                              band.daysToExpiry === 0
-                                ? ('writedown.expired' | t)
-                                : ('writedown.within' | t: { days: band.daysToExpiry })
-                            }}
-                          </td>
-                          <td class="right">{{ band.percent }}%</td>
-                          <td class="right">{{ band.costAtRisk | money }}</td>
-                          <td class="right">{{ band.provision | money }}</td>
-                        </tr>
-                      }
+                    @for (c of cashiers.value() ?? []; track c.cashier) {
+                      <tr>
+                        <td class="cashier">
+                          <b>{{ c.cashier }}</b>
+                          <!-- Tenders wrap under the name, so the hand-over column stays in view. -->
+                          <div class="tenders" [attr.aria-label]="'statements.tenders' | t">
+                            @for (t of tenderList(c); track t[0]) {
+                              <span class="chip sm">{{ t[0] | label }}: {{ t[1] | money }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="right">{{ c.sales }}</td>
+                        <td class="right">{{ c.total | money }}</td>
+                        <td class="right">{{ c.refunded | money }}</td>
+                        <td class="right strong hand-over">{{ c.cashToHandOver | money }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="5" class="empty">{{ 'statements.noSales' | t }}</td>
+                      </tr>
                     }
                   </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colspan="3">
-                        {{ 'writedownReport.stockAtCost' | t }}: {{ run.stockAtCost | money }}
-                      </td>
-                      <td class="right">
-                        {{ 'writedownReport.previous' | t }}: {{ run.previousProvision | money }}
-                      </td>
-                      <td class="right strong">
-                        {{ run.provision | money }}
-                        <br /><small class="muted"
-                          >{{ 'writedownReport.adjustment' | t }}:
-                          {{ run.adjustment | money }}</small
-                        >
-                      </td>
-                    </tr>
-                  </tfoot>
                 </table>
               </div>
             </div>
-          } @empty {
-            <div class="card card-pad muted" data-testid="writedown-none">
-              {{ 'writedownReport.none' | t }}
-            </div>
           }
         }
-        @case ('stock') {
-          <div class="card">
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>{{ 'statements.branch' | t }}</th>
-                    <th class="right">{{ 'statements.products' | t }}</th>
-                    <th class="right">{{ 'statements.expired' | t }}</th>
-                    <th class="right">{{ 'statements.costValue' | t }}</th>
-                    <th class="right">{{ 'statements.retailValue' | t }}</th>
-                    <th class="right">{{ 'stock.noCost.column' | t }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (s of stock.value() ?? []; track s.branchUid) {
-                    <tr>
-                      <td>{{ s.branchName }}</td>
-                      <td class="right">{{ s.products }}</td>
-                      <td class="right">{{ s.expired }}</td>
-                      <td class="right">{{ s.costValue | money }}</td>
-                      <td class="right">{{ s.retailValue | money }}</td>
-                      <td class="right" data-testid="valuation-no-cost">
-                        @if (s.noCostBatches) {
-                          {{
-                            'stock.noCost.batches'
-                              | t: { batches: s.noCostBatches, units: s.noCostQuantity ?? 0 }
-                          }}
-                        } @else {
-                          <span class="faint">—</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-        @case ('cashiers') {
-          <div class="card">
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>{{ 'statements.cashier' | t }}</th>
-                    <th class="right">{{ 'statements.sales' | t }}</th>
-                    <th class="right">{{ 'statements.total' | t }}</th>
-                    <th class="right">{{ 'statements.refunded' | t }}</th>
-                    <th class="right">{{ 'statements.cashToHandOver' | t }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (c of cashiers.value() ?? []; track c.cashier) {
-                    <tr>
-                      <td class="cashier">
-                        <b>{{ c.cashier }}</b>
-                        <!-- Tenders wrap under the name, so the hand-over column stays in view. -->
-                        <div class="tenders" [attr.aria-label]="'statements.tenders' | t">
-                          @for (t of tenderList(c); track t[0]) {
-                            <span class="chip sm">{{ t[0] | label }}: {{ t[1] | money }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td class="right">{{ c.sales }}</td>
-                      <td class="right">{{ c.total | money }}</td>
-                      <td class="right">{{ c.refunded | money }}</td>
-                      <td class="right strong hand-over">{{ c.cashToHandOver | money }}</td>
-                    </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="5" class="empty">{{ 'statements.noSales' | t }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-      }
+      </div>
     </div>
   `,
   styles: `
@@ -568,7 +580,7 @@ type Tab = 'balance' | 'trial' | 'vat' | 'stock' | 'writedown' | 'cashiers';
 })
 export default class StatementsPage {
   private readonly translations = inject(Translations);
-  private readonly session = inject(SessionStore);
+  protected readonly session = inject(SessionStore);
   protected readonly tabs: Tab[] = ['balance', 'trial', 'vat', 'stock', 'writedown', 'cashiers'];
   protected readonly tab = signal<Tab>('balance');
   protected readonly from = signal(isoDay(-29));

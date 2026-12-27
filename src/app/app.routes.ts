@@ -146,6 +146,12 @@ export const routes: Routes = [
             loadComponent: () => import('./features/partners/suppliers.page'),
           },
           {
+            path: 'suppliers/:uid/prices',
+            title: 'Supplier price list',
+            ...page('purchasing.view'),
+            loadComponent: () => import('./features/purchasing/supplier-prices.page'),
+          },
+          {
             path: 'finance',
             ...page('finance.view'),
             loadChildren: () => import('./features/finance/finance.routes'),

@@ -84,7 +84,7 @@ export function sheetOrder(count: StockCount): StockCount {
       @if (!session.branch()) {
         <app-branch-required [what]="'count.title' | t" />
       } @else if (current(); as c) {
-        <div class="card">
+        <div class="card print-area">
           <div class="card-pad row between">
             <div>
               <h3>{{ c.number }}</h3>

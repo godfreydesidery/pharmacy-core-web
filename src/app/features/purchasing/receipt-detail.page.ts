@@ -2,28 +2,49 @@ import { SettingsStore } from '../../core/format/settings.store';
 import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { AttachmentsComponent } from '../../core/files/attachments.component';
 import { SessionStore } from '../../core/session/session.store';
-import { GoodsReceipt } from '../../core/api/models';
+import { Branch, GoodsReceipt, Supplier } from '../../core/api/models';
 import { loaded } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
 import { SupplierDebitNotesComponent } from '../finance/debit-notes';
+import { printNamed } from './print-document';
+import { ReceiptPrintComponent } from './receipt-print.component';
 
 @Component({
   selector: 'app-receipt-detail',
-  imports: [TranslatePipe, ...SHARED, AttachmentsComponent, SupplierDebitNotesComponent],
+  imports: [
+    TranslatePipe,
+    ...SHARED,
+    AttachmentsComponent,
+    SupplierDebitNotesComponent,
+    ReceiptPrintComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       @if (receipt.value(); as r) {
-        <div class="page-head">
+        <app-receipt-print [receipt]="r" [branch]="branch.value()" [supplier]="supplier.value()" />
+        <div class="page-head no-print">
           <div>
-            <a class="muted row" routerLink="/purchasing/receipts"
-              ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.goodsReceipts' | t }}</a
-            >
+            @if (from() || to()) {
+              <a
+                class="muted row"
+                routerLink="/purchasing/receipts/history"
+                [queryParams]="{ from: from(), to: to() }"
+                ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.grnHistory' | t }}</a
+              >
+            } @else {
+              <a class="muted row" routerLink="/purchasing/receipts"
+                ><app-icon name="arrow-left" [size]="15" /> {{ 'purchasing.goodsReceipts' | t }}</a
+              >
+            }
             <h1 style="margin-top:6px">{{ r.number }}</h1>
             <p class="sub">
               {{ r.supplierName }} ·
-              {{ 'ui.t.receivedBy' | t: { when: r.createdAt | when, by: r.createdBy } }}
+              {{
+                'ui.t.receivedBy'
+                  | t: { when: r.createdAt | when, by: r.createdByName || r.createdBy }
+              }}
             </p>
           </div>
           <div class="actions">
@@ -32,12 +53,18 @@ import { SupplierDebitNotesComponent } from '../finance/debit-notes';
                 ><app-icon name="bag" [size]="16" /> {{ r.purchaseOrderNumber }}</a
               >
             }
-            <button class="btn" type="button" (click)="print()">
-              <app-icon name="printer" [size]="16" /> {{ 'purchasing.print' | t }}
+            <button
+              class="btn"
+              type="button"
+              data-testid="print-receipt"
+              [disabled]="branch.loading() || supplier.loading()"
+              (click)="print(r.number)"
+            >
+              <app-icon name="printer" [size]="16" /> {{ 'purchasing.printPdf' | t }}
             </button>
           </div>
         </div>
-        <div class="card print-area">
+        <div class="card no-print">
           <div class="card-pad dl">
             <div>
               <dt>{{ 'purchasing.supplier' | t }}</dt>
@@ -89,7 +116,8 @@ import { SupplierDebitNotesComponent } from '../finance/debit-notes';
                   <th>{{ 'purchasing.product' | t }}</th>
                   <th>{{ 'purchasing.batch' | t }}</th>
                   <th>{{ 'purchasing.expiry' | t }}</th>
-                  <th class="right">{{ 'purchasing.quantity' | t }}</th>
+                  <th class="right">{{ 'purchasing.ordered' | t }}</th>
+                  <th class="right">{{ 'purchasing.received' | t }}</th>
                   <th class="right">{{ 'purchasing.unitCost' | t }}</th>
                   <th class="right">{{ 'purchasing.lineTotal' | t }}</th>
                 </tr>
@@ -107,6 +135,7 @@ import { SupplierDebitNotesComponent } from '../finance/debit-notes';
                     </td>
                     <td class="mono">{{ l.batchNumber }}</td>
                     <td>{{ l.expiryDate | day }}</td>
+                    <td class="right">{{ l.orderedQuantity ?? '—' }}</td>
                     <td class="right">{{ l.quantity }}</td>
                     <td class="right">
                       {{ l.unitCost | money: r.currency }}
@@ -120,12 +149,12 @@ import { SupplierDebitNotesComponent } from '../finance/debit-notes';
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="5">{{ 'purchasing.total' | t }}</td>
+                  <td colspan="6">{{ 'purchasing.total' | t }}</td>
                   <td class="right">{{ r.total | money: r.currency }}</td>
                 </tr>
                 @if (r.currency !== base()) {
                   <tr class="muted">
-                    <td colspan="5">{{ 'ui.t.stockCostIn' | t: { base: base() } }}</td>
+                    <td colspan="6">{{ 'ui.t.stockCostIn' | t: { base: base() } }}</td>
                     <td class="right">{{ r.baseTotal | money }}</td>
                   </tr>
                 }
@@ -137,9 +166,9 @@ import { SupplierDebitNotesComponent } from '../finance/debit-notes';
           }
         </div>
         <!-- The supplier's extra charges on this receipt (web#76). -->
-        <app-supplier-debit-notes [receipt]="r" />
+        <app-supplier-debit-notes class="no-print" [receipt]="r" />
         <app-attachments
-          class="block mt"
+          class="block mt no-print"
           ownerType="GOODS_RECEIPT"
           [ownerUid]="r.uid"
           purpose="INVOICE"
@@ -159,11 +188,23 @@ export default class ReceiptDetailPage {
   protected readonly base = inject(SettingsStore).currency;
   protected readonly session = inject(SessionStore);
   readonly uid = input.required<string>();
+  /** The days of the history the receipt was opened from, to go back to it. */
+  readonly from = input<string | undefined>();
+  readonly to = input<string | undefined>();
   protected readonly receipt = loaded<GoodsReceipt>(() => ({
     path: `/goods-receipts/${this.uid()}`,
   }));
 
-  protected print(): void {
-    window.print();
-  }
+  /** Who received the goods and from whom, in full, for the printed copy. */
+  protected readonly branch = loaded<Branch>(() => {
+    const branch = this.receipt.value()?.branchUid;
+    return branch ? { path: `/branches/${branch}` } : null;
+  });
+  protected readonly supplier = loaded<Supplier>(() => {
+    const supplier = this.receipt.value()?.supplierUid;
+    return supplier && this.session.can('partners.view')
+      ? { path: `/suppliers/${supplier}` }
+      : null;
+  });
+  protected readonly print = printNamed;
 }
