@@ -80,7 +80,7 @@ export interface ShiftView {
       (closed)="closing.set(false); report.set(null)"
     >
       @if (report() ?? shift.value(); as s) {
-        <div class="z">
+        <div class="z print-area">
           <b>{{ session.tenant()?.name }} · {{ session.branch()?.name }}</b>
           <div>{{ s.cashierName ?? s.cashier }}</div>
           <div class="muted">

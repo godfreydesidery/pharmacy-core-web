@@ -4,10 +4,11 @@ import { pagedList } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
+import { ReceiptsTableComponent } from './receipts-table.component';
 
 @Component({
   selector: 'app-receipts',
-  imports: [TranslatePipe, ...SHARED],
+  imports: [TranslatePipe, ...SHARED, ReceiptsTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -19,6 +20,9 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
           </p>
         </div>
         <div class="actions">
+          <a class="btn" routerLink="/purchasing/receipts/history" data-testid="grn-history"
+            ><app-icon name="calendar" [size]="16" /> {{ 'purchasing.grnHistory' | t }}</a
+          >
           <a class="btn" routerLink="/purchasing/orders"
             ><app-icon name="bag" [size]="16" /> {{ 'purchasing.purchaseOrders' | t }}</a
           >
@@ -33,61 +37,9 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
         <app-branch-required [what]="'ui.what.receiving' | t" />
       } @else {
         <div class="card">
-          <div class="table-wrap">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'purchasing.receipt' | t }}</th>
-                  <th>{{ 'purchasing.supplier' | t }}</th>
-                  <th>{{ 'purchasing.supplierInvoice' | t }}</th>
-                  <th>{{ 'purchasing.purchaseOrder' | t }}</th>
-                  <th>{{ 'purchasing.received' | t }}</th>
-                  <th class="right">{{ 'purchasing.lines' | t }}</th>
-                  <th class="right">{{ 'purchasing.total' | t }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of list.items(); track r.uid) {
-                  <tr class="clickable" appRowLink>
-                    <td>
-                      <div class="cell-main">
-                        <span class="thumb tone-teal"
-                          ><app-icon name="download" [size]="16"
-                        /></span>
-                        <div>
-                          <a class="row-link" [routerLink]="[r.uid]"
-                            ><b>{{ r.number }}</b></a
-                          ><small>{{ 'ui.t.by' | t: { name: r.createdBy } }}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{{ r.supplierName }}</td>
-                    <td>{{ r.supplierInvoiceNumber ?? '—' }}</td>
-                    <td>{{ r.purchaseOrderNumber ?? '—' }}</td>
-                    <td class="muted">{{ r.createdAt | when }}</td>
-                    <td class="right">{{ r.lines.length }}</td>
-                    <td class="right">
-                      <span class="strong">{{ r.total | money: r.currency }}</span>
-                      @if (r.currency && r.baseTotal !== undefined && r.total !== r.baseTotal) {
-                        <small class="muted block">{{ r.baseTotal | money }}</small>
-                      }
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7">
-                      <app-empty
-                        [for]="list"
-                        icon="download"
-                        [title]="'purchasing.noGoodsReceivedYet' | t"
-                      />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <app-receipts-table [list]="list" />
           <app-pager [list]="list" />
+          <p class="card-pad muted small">{{ 'purchasing.recentReceipts' | t }}</p>
         </div>
       }
     </div>
@@ -96,6 +48,6 @@ import { TranslatePipe } from '../../core/i18n/t.pipe';
 export default class ReceiptsPage {
   protected readonly session = inject(SessionStore);
   protected readonly list = pagedList<GoodsReceipt>(() =>
-    this.session.branch() ? { path: '/goods-receipts' } : null,
+    this.session.branch() ? { path: '/goods-receipts', query: { recent: true } } : null,
   );
 }

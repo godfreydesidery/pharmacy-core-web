@@ -668,6 +668,22 @@ export interface GoodsReceiptLine {
    * 6 Dec 2026).
    */
   noCost?: boolean;
+  /** What the receipt's order asked for; null without an order, and not on a list. */
+  orderedQuantity?: number | null;
+}
+
+/** A line of a supplier's own price list, in the base currency. */
+export interface SupplierPrice {
+  uid: Uid;
+  supplierUid: Uid;
+  productUid: Uid;
+  productName: string;
+  sku: string | null;
+  packSize: string | null;
+  /** Left out for those who may not see cost. */
+  unitCost?: number;
+  updatedAt: IsoDateTime;
+  updatedBy: string;
 }
 
 export interface GoodsReceipt {
@@ -693,6 +709,8 @@ export interface GoodsReceipt {
   /** Lines received at no cost and their units (inventory.cost only). */
   noCostLines?: number;
   noCostQuantity?: number;
+  /** The name of who received it (`createdBy` is their sign-in); not on the receipts of a list. */
+  createdByName?: string | null;
 }
 
 /* ---------- sales ---------- */

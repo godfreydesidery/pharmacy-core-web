@@ -18,7 +18,10 @@ export interface ToastOptions {
 
 const MAX_TOASTS = 3;
 
-/** Short-lived notifications in the corner of the screen. */
+/** How long the popup that says something succeeded stays, in milliseconds. */
+export const SUCCESS_TTL = 2200;
+
+/** Short-lived notifications: a success as a popup in the middle, the rest in the corner. */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   private nextId = 1;
@@ -26,7 +29,9 @@ export class ToastService {
   readonly toasts = this.items.asReadonly();
 
   success(message: string): void {
-    this.show('success', message);
+    // One popup at a time: the latest success replaces the one before it.
+    this.items.update((list) => list.filter((toast) => toast.kind !== 'success'));
+    this.show('success', message, SUCCESS_TTL);
   }
 
   error(message: string): void {

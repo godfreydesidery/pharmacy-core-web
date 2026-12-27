@@ -131,7 +131,6 @@ export const UI_SW: Readonly<Record<string, string>> = {
   'ui.empty.tenants': 'Sajili duka la dawa la kwanza.',
   'ui.empty.posProducts': 'Hakuna kinacholingana, au bado hakuna stoo iliyopokelewa hapa.',
   'ui.empty.posCart': 'Gusa bidhaa au changanua msimbo pau.',
-  'ui.empty.orderLines': 'Tafuta bidhaa hapo juu ili kuiongeza.',
   'ui.empty.receiptLines': 'Ongeza bidhaa zilizo kwenye mzigo.',
   'ui.empty.insurance': 'Msajili mteja katika mpango ili kudai kwa bima kwenye kituo cha mauzo.',
   'ui.empty.receivables':
@@ -493,4 +492,5 @@ export const UI_SW: Readonly<Record<string, string>> = {
     'Mtu mwingine amebadilisha hii; pakia upya ili kuona mabadiliko yake. Kupakia upya kunaondoa mabadiliko uliyofanya hapa.',
   'ui.stale.reload': 'Pakia upya',
   'ui.stale.keep': 'Endelea kuhariri',
+  'ui.success': 'Imefanikiwa',
 };

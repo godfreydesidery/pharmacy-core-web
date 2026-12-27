@@ -12,12 +12,22 @@ export default [
     loadComponent: () => import('./order-form.page'),
   },
   {
+    path: 'orders/report',
+    title: 'Orders report',
+    loadComponent: () => import('./orders-report.page'),
+  },
+  {
     path: 'orders/:uid',
     title: 'Purchase order',
     loadComponent: () => import('./order-detail.page'),
   },
   { path: 'reorder', title: 'Reorder suggestions', loadComponent: () => import('./reorder.page') },
   { path: 'receipts', title: 'Goods receipts', loadComponent: () => import('./receipts.page') },
+  {
+    path: 'receipts/history',
+    title: 'GRN History',
+    loadComponent: () => import('./receipts-history.page'),
+  },
   {
     path: 'receipts/new',
     title: 'Receive goods',

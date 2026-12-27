@@ -4,12 +4,14 @@ import { pagedList } from '../../core/data/data';
 import { SHARED } from '../../core/shared';
 import { SessionStore } from '../../core/session/session.store';
 import { TranslatePipe } from '../../core/i18n/t.pipe';
+import { OrdersTableComponent } from './orders-table.component';
 
-const STATUSES: PurchaseOrderStatus[] = ['ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'];
+/** The everyday list has no cancelled order: those are in the orders report. */
+const STATUSES: PurchaseOrderStatus[] = ['ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED'];
 
 @Component({
   selector: 'app-purchase-orders',
-  imports: [TranslatePipe, ...SHARED],
+  imports: [TranslatePipe, ...SHARED, OrdersTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -21,6 +23,9 @@ const STATUSES: PurchaseOrderStatus[] = ['ORDERED', 'PARTIALLY_RECEIVED', 'RECEI
           </p>
         </div>
         <div class="actions">
+          <a class="btn" routerLink="/purchasing/orders/report" data-testid="orders-report"
+            ><app-icon name="calendar" [size]="16" /> {{ 'purchasing.ordersReport' | t }}</a
+          >
           <a class="btn" routerLink="/purchasing/receipts"
             ><app-icon name="download" [size]="16" /> {{ 'purchasing.goodsReceipts' | t }}</a
           >
@@ -57,59 +62,9 @@ const STATUSES: PurchaseOrderStatus[] = ['ORDERED', 'PARTIALLY_RECEIVED', 'RECEI
               }
             </div>
           </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>{{ 'purchasing.order' | t }}</th>
-                  <th>{{ 'purchasing.supplier' | t }}</th>
-                  <th>{{ 'purchasing.ordered' | t }}</th>
-                  <th>{{ 'purchasing.expected' | t }}</th>
-                  <th class="right">{{ 'purchasing.lines' | t }}</th>
-                  <th class="right">{{ 'purchasing.total' | t }}</th>
-                  <th>{{ 'purchasing.status' | t }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (o of list.items(); track o.uid) {
-                  <tr class="clickable" appRowLink>
-                    <td>
-                      <div class="cell-main">
-                        <span class="thumb tone-green"><app-icon name="bag" [size]="16" /></span>
-                        <div>
-                          <a class="row-link" [routerLink]="[o.uid]"
-                            ><b>{{ o.number }}</b></a
-                          ><small>{{ 'ui.t.by' | t: { name: o.createdBy } }}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{{ o.supplierName }}</td>
-                    <td class="muted">{{ o.createdAt | day }}</td>
-                    <td class="muted">{{ o.expectedDate | day }}</td>
-                    <td class="right">{{ o.lines.length }}</td>
-                    <td class="right">
-                      <span class="strong">{{ o.total | money: o.currency }}</span>
-                      @if (o.currency && o.baseTotal !== undefined && o.total !== o.baseTotal) {
-                        <small class="muted block">{{ o.baseTotal | money }}</small>
-                      }
-                    </td>
-                    <td><app-status [value]="o.status" /></td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7">
-                      <app-empty
-                        [for]="list"
-                        icon="bag"
-                        [title]="'purchasing.noPurchaseOrders' | t"
-                      />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <app-orders-table [list]="list" />
           <app-pager [list]="list" />
+          <p class="card-pad muted small">{{ 'purchasing.recentOrders' | t }}</p>
         </div>
       }
     </div>
@@ -120,6 +75,8 @@ export default class OrdersPage {
   protected readonly statuses = STATUSES;
   protected readonly status = signal('');
   protected readonly list = pagedList<PurchaseOrder>(() =>
-    this.session.branch() ? { path: '/purchase-orders', query: { status: this.status() } } : null,
+    this.session.branch()
+      ? { path: '/purchase-orders', query: { recent: true, status: this.status() } }
+      : null,
   );
 }

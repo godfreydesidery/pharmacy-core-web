@@ -23,7 +23,6 @@ export const PURCHASING_SW: Readonly<Record<string, string>> = {
   'purchasing.noExpiry': 'Haiishi muda',
   'purchasing.noGoodsReceivedYet': 'Bado hakuna bidhaa zilizopokelewa',
   'purchasing.noItems': 'Hakuna bidhaa',
-  'purchasing.noLinesYet': 'Bado hakuna mistari',
   'purchasing.noPurchaseOrders': 'Hakuna oda za ununuzi',
   'purchasing.note': 'Maelezo',
   'purchasing.order': 'Oda',
@@ -87,4 +86,40 @@ export const PURCHASING_SW: Readonly<Record<string, string>> = {
   'purchasing.print.currency': 'Sarafu',
   'purchasing.print.quantity': 'Idadi iliyoagizwa',
   'purchasing.print.preparedBy': 'Imeandaliwa na',
+  'purchasing.ordersReport': 'Ripoti ya oda',
+  'purchasing.ordersReportSub':
+    'Oda zote zilizotengenezwa {{branch}} kati ya tarehe mbili, pamoja na zilizoghairiwa',
+  'purchasing.grnHistory': 'Historia ya GRN',
+  'purchasing.grnHistorySub': 'Bidhaa zote zilizopokelewa {{branch}} kati ya tarehe mbili',
+  'purchasing.recentOrders':
+    'Oda zilizoghairiwa, na zilizopokelewa zaidi ya saa 12 zilizopita, zipo kwenye ripoti ya oda.',
+  'purchasing.recentReceipts':
+    'Bidhaa zilizopokelewa zaidi ya saa 12 zilizopita zipo kwenye Historia ya GRN.',
+  'purchasing.from': 'Kuanzia',
+  'purchasing.to': 'Mpaka',
+  'purchasing.listedPrice': 'Bei ya msambazaji',
+  'purchasing.pricesNotRead': 'Bei za msambazaji hazikuweza kusomwa. Kagua gharama za bidhaa.',
+  'purchasing.grn.title': 'Hati ya kupokea bidhaa',
+  'purchasing.grn.orderNumber': 'Namba ya oda',
+  'purchasing.grn.receivedOn': 'Zimepokelewa',
+  'purchasing.grn.ordered': 'Idadi iliyoagizwa',
+  'purchasing.grn.received': 'Idadi iliyopokelewa',
+  'purchasing.grn.receivedBy': 'Imepokelewa na',
+  'purchasing.prices.title': 'Orodha ya bei — {{supplier}}',
+  'purchasing.prices.sub':
+    'Bei ya kila bidhaa kwa msambazaji huyu, kwa kipimo kimoja, kwa {{currency}}. Oda mpya kwake huanza na bei hizi.',
+  'purchasing.prices.open': 'Orodha ya bei',
+  'purchasing.prices.price': 'Bei',
+  'purchasing.prices.add': 'Ongeza bei',
+  'purchasing.prices.search': 'Tafuta kwenye orodha hii…',
+  'purchasing.prices.changed': 'Ilibadilishwa mwisho',
+  'purchasing.prices.none': 'Bado hakuna bei',
+  'purchasing.prices.noneText':
+    'Oda kwa msambazaji huyu hutumia gharama ya kawaida ya bidhaa mpaka uongeze bei.',
+  'purchasing.prices.needed': 'Weka bei ya 0 au zaidi',
+  'purchasing.prices.saved': 'Bei ya {{product}} imehifadhiwa',
+  'purchasing.prices.removeTitle': 'Uondoe bei hii?',
+  'purchasing.prices.removeText':
+    'Oda kwa msambazaji huyu zitatumia gharama ya kawaida ya {{product}}.',
+  'purchasing.prices.removed': 'Bei ya {{product}} imeondolewa',
 };

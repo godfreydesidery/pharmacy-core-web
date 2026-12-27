@@ -66,7 +66,7 @@ import { SHARED } from '../../core/shared';
             }
             <app-pager [list]="products" />
           </div>
-          <div class="card">
+          <div class="card print-area">
             @if (selected(); as s) {
               <div class="card-pad">
                 <h3>{{ s.name }} {{ s.strength }}</h3>
@@ -140,6 +140,16 @@ import { SHARED } from '../../core/shared';
     </div>
   `,
   styles: `
+    /* Twelve columns on one sheet's width. */
+    @media print {
+      .table th,
+      .table td {
+        padding: 4px 3px;
+        font-size: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
     .controlled {
       grid-template-columns: minmax(220px, 300px) 1fr;
       gap: 16px;

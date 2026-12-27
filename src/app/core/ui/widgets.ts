@@ -316,27 +316,36 @@ export class PagerComponent {
   }
 }
 
-/** The toasts of {@link ToastService}, bottom right. */
+/**
+ * The notifications of {@link ToastService}. A success is a popup like the app's questions ("Are
+ * you still there?") that closes by itself; it takes neither the focus nor the clicks beside it, so
+ * a cashier types on. The rest are toasts, bottom right.
+ */
 @Component({
   selector: 'app-toaster',
-  imports: [IconComponent],
+  imports: [IconComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <div class="stage" aria-live="polite" data-dialog-outside>
+      @for (toast of successes(); track toast.id) {
+        <div class="toast success" data-testid="success-popup" (click)="open(toast)">
+          <div class="tick" aria-hidden="true">
+            <svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17" /></svg>
+          </div>
+          <b>{{ 'ui.success' | t }}</b>
+          <span>{{ toast.message }}</span>
+        </div>
+      }
+    </div>
     <div class="toasts" aria-live="polite" data-dialog-outside>
-      @for (toast of toasts.toasts(); track toast.id) {
+      @for (toast of others(); track toast.id) {
         <div
           class="toast"
           [class]="'toast ' + toast.kind + (toast.link ? ' linked' : '')"
           (click)="open(toast)"
         >
           <app-icon
-            [name]="
-              toast.kind === 'error' || toast.kind === 'warning'
-                ? 'alert'
-                : toast.kind === 'info'
-                  ? 'bell'
-                  : 'check'
-            "
+            [name]="toast.kind === 'error' || toast.kind === 'warning' ? 'alert' : 'bell'"
           />
           <span>{{ toast.message }}</span>
         </div>
@@ -367,8 +376,89 @@ export class PagerComponent {
       cursor: pointer;
       animation: in 0.2s ease;
     }
-    .toast.success app-icon {
-      color: #4ade80;
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 330;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      pointer-events: none;
+    }
+    .stage .toast {
+      grid-area: 1 / 1;
+      flex-direction: column;
+      gap: 0;
+      width: min(380px, 100%);
+      padding: 28px 24px 26px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow:
+        0 0 0 1px var(--border),
+        var(--shadow-lg);
+      text-align: center;
+      pointer-events: auto;
+      animation: pop-in 0.3s ease-out;
+    }
+    .stage b {
+      margin-bottom: 8px;
+      font-size: 21px;
+      font-weight: 650;
+    }
+    .stage span {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .tick {
+      width: 76px;
+      height: 76px;
+      margin-bottom: 16px;
+      border: 4px solid var(--green);
+      border-radius: 50%;
+      animation: icon-in 0.5s ease-out;
+    }
+    .tick svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: var(--green);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tick path {
+      stroke-dasharray: 40;
+      animation: draw 0.45s 0.15s ease-out backwards;
+    }
+    @keyframes draw {
+      from {
+        stroke-dashoffset: 40;
+      }
+    }
+    @keyframes pop-in {
+      0% {
+        transform: scale(0.7);
+      }
+      45% {
+        transform: scale(1.05);
+      }
+      80% {
+        transform: scale(0.97);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+    @keyframes icon-in {
+      from {
+        transform: rotateX(100deg);
+        opacity: 0;
+      }
     }
     .toast.error app-icon {
       color: #f87171;
@@ -392,7 +482,13 @@ export class PagerComponent {
   `,
 })
 export class ToasterComponent {
-  protected readonly toasts = inject(ToastService);
+  private readonly toasts = inject(ToastService);
+  protected readonly successes = computed(() =>
+    this.toasts.toasts().filter((toast) => toast.kind === 'success'),
+  );
+  protected readonly others = computed(() =>
+    this.toasts.toasts().filter((toast) => toast.kind !== 'success'),
+  );
   private readonly router = inject(Router);
 
   protected open(toast: Toast): void {
